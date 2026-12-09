@@ -21,8 +21,13 @@ class NavigationBar extends StatelessWidget implements PreferredSizeWidget {
   Widget build(BuildContext context) {
     return PrimeTheme.consumer(
       builder: (context, theme) {
+        // Extend the bar's background through the bottom safe area (e.g. iOS home indicator)
+        // so the area below the items matches the bar instead of showing the scaffold background.
+        final bottomInset = MediaQuery.paddingOf(context).bottom;
+
         return Container(
-          height: 60,
+          height: 60 + bottomInset,
+          padding: EdgeInsets.only(bottom: bottomInset),
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceOffset,
             border: Border(top: BorderSide(color: theme.colorScheme.borderSubtle, width: 1)),
