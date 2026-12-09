@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme/prime_theme.dart';
+import 'navigation_bar.dart';
 
 /// A scaffold widget. Used to build a Prime styled screens.
 class Scaffold extends StatelessWidget {
@@ -99,7 +100,10 @@ class Scaffold extends StatelessWidget {
                   if (bottomNavigationBar != null)
                     Offstage(
                       offstage: keyboardOpen,
-                      child: SafeArea(top: false, child: bottomNavigationBar!),
+                      // NavigationBar handles the bottom safe area itself so its background fills it.
+                      child: bottomNavigationBar is NavigationBar
+                          ? bottomNavigationBar!
+                          : SafeArea(top: false, child: bottomNavigationBar!),
                     ),
                 ],
               ),
