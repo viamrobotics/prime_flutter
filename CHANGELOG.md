@@ -1,3 +1,6 @@
+## 0.3.7
+* Fixed the bottom safe area under a `NavigationBar` (the iOS home indicator area) showing the scaffold background instead of the bar's color. `NavigationBar` now pads itself by the bottom inset, so its background reaches the screen edge while its items stay in place. `Scaffold` no longer wraps a `NavigationBar` in a `SafeArea`. Other bottom bars are still wrapped as before.
+
 ## 0.3.6
 Every color a Prime widget draws with now comes from `PrimeColorScheme`, so a custom scheme restyles all of them. Before, several widgets used fixed colors or chose between two sets by checking whether the theme was dark.
 
