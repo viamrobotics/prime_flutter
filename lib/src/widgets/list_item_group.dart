@@ -1,6 +1,5 @@
 import 'package:flutter/widgets.dart';
 import '../../prime_flutter.dart';
-import '../theme/prime_theme.dart';
 
 /// A bordered card that groups multiple rows (typically [ListItem]s) with
 /// hairline dividers between them.

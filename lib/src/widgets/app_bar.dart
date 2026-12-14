@@ -88,7 +88,7 @@ class AppBar extends StatelessWidget implements PreferredSizeWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 16),
                   child: centerTitle ? _buildStackLayout(theme, effectiveLeading) : _buildRowLayout(theme, effectiveLeading),
                 ),
-                if (bottom != null) bottom!,
+                ?bottom,
               ],
             ),
           ),

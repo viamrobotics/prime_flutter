@@ -81,12 +81,12 @@ class Dialog {
       builder: (overlayContext) => themes.wrap(
         _DialogOverlay<T>(
           title: title,
-          child: child,
           actions: actions,
           showCloseButton: showX,
           barrierDismissible: barrierDismissible,
           barrierColor: barrierColor,
           onDismiss: dismiss,
+          child: child,
         ),
       ),
     );

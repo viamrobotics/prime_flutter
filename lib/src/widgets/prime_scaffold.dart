@@ -94,7 +94,7 @@ class Scaffold extends StatelessWidget {
               color: effectiveBackgroundColor,
               child: Column(
                 children: [
-                  if (appBar != null) appBar!,
+                  ?appBar,
                   Expanded(child: SafeArea(top: false, bottom: false, child: content)),
                   // Kept in the tree, so the bar holds its state while the keyboard covers it.
                   if (bottomNavigationBar != null)
