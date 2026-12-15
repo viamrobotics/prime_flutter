@@ -35,7 +35,10 @@ class Badge extends StatelessWidget {
   /// The icon to display in the badge. Defaults to null.
   final Widget? icon;
 
-  const Badge({super.key, this.child, this.variant = BadgeVariant.neutral, this.icon, this.showBackground = true});
+  /// The size of [icon]. Defaults to 18.
+  final double iconSize;
+
+  const Badge({super.key, this.child, this.variant = BadgeVariant.neutral, this.icon, this.showBackground = true, this.iconSize = 18});
 
   @override
   Widget build(BuildContext context) {
@@ -60,7 +63,7 @@ class Badge extends StatelessWidget {
                 const SizedBox(width: 8),
               ] else if (icon != null) ...[
                 IconTheme(
-                  data: IconThemeData(size: 18, color: colors.foregroundColor),
+                  data: IconThemeData(size: iconSize, color: colors.foregroundColor),
                   child: icon!,
                 ),
                 const SizedBox(width: 8),

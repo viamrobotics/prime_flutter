@@ -21,15 +21,48 @@ class ListItem extends StatefulWidget {
   final VoidCallback? onPressed;
 
   final bool isThreeLine;
+
+  /// Shows the item as the current one, with a highlighted background, and
+  /// reports it as selected to accessibility tools.
+  final bool selected;
+
+  /// A bar of this color along the item's leading edge, for example to mark
+  /// the selected item or a status.
+  final Color? accentColor;
+
+  /// A compact item for desktop lists: 36px tall, 6px vertical padding and
+  /// 14px text.
+  final bool dense;
+
   final _ListItemVariant _variant;
 
   /// Creates a standard list item.
-  const ListItem({super.key, this.leading, this.title, this.subtitle, this.trailing, this.onPressed, this.isThreeLine = false})
-    : _variant = _ListItemVariant.standard;
+  const ListItem({
+    super.key,
+    this.leading,
+    this.title,
+    this.subtitle,
+    this.trailing,
+    this.onPressed,
+    this.isThreeLine = false,
+    this.selected = false,
+    this.accentColor,
+    this.dense = false,
+  }) : _variant = _ListItemVariant.standard;
 
   /// Creates a card list item.
-  const ListItem.card({super.key, this.leading, this.title, this.subtitle, this.trailing, this.onPressed, this.isThreeLine = false})
-    : _variant = _ListItemVariant.card;
+  const ListItem.card({
+    super.key,
+    this.leading,
+    this.title,
+    this.subtitle,
+    this.trailing,
+    this.onPressed,
+    this.isThreeLine = false,
+    this.selected = false,
+    this.accentColor,
+    this.dense = false,
+  }) : _variant = _ListItemVariant.card;
 
   @override
   State<ListItem> createState() => _ListItemState();
@@ -69,6 +102,10 @@ class _ListItemState extends State<ListItem> {
             backgroundColor = theme.colorScheme.surfaceHover.withAlpha(0);
           }
         }
+        if (widget.selected && !_isPressed) backgroundColor = theme.colorScheme.surfaceHighlight;
+
+        final dense = widget.dense;
+        final titleStyle = dense ? theme.textTheme.bodySmall : theme.textTheme.bodyDefault;
 
         Widget content = Row(
           crossAxisAlignment: CrossAxisAlignment.center,
@@ -87,17 +124,17 @@ class _ListItemState extends State<ListItem> {
                 children: [
                   if (widget.title != null)
                     DefaultTextStyle(
-                      style: theme.textTheme.bodyDefault.copyWith(
-                        fontWeight: FontWeight.w500,
-                        color: theme.colorScheme.textPrimary,
-                        height: 1,
-                      ),
+                      style: titleStyle.copyWith(fontWeight: FontWeight.w500, color: theme.colorScheme.textPrimary, height: 1),
                       child: widget.title!,
                     ),
                   if (widget.subtitle != null) ...[
-                    const SizedBox(height: 4),
+                    SizedBox(height: dense ? 2 : 4),
                     DefaultTextStyle(
-                      style: theme.textTheme.bodySmall.copyWith(color: theme.colorScheme.textSecondary),
+                      style: theme.textTheme.bodySmall.copyWith(
+                        color: theme.colorScheme.textSecondary,
+                        fontSize: dense ? 12 : null,
+                        height: dense ? 1.3 : null,
+                      ),
                       child: widget.subtitle!,
                     ),
                   ],
@@ -128,15 +165,29 @@ class _ListItemState extends State<ListItem> {
             minHeight = 66;
           }
         }
+        if (dense) minHeight = widget.subtitle != null ? 44 : 36;
 
         // Add padding and min height
         content = Container(
           constraints: BoxConstraints(minHeight: minHeight),
-          child: Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12), child: content),
+          child: Padding(
+            padding: EdgeInsets.symmetric(horizontal: 12, vertical: dense ? 6 : 12),
+            child: content,
+          ),
         );
 
+        if (widget.accentColor != null) {
+          content = DecoratedBox(
+            position: DecorationPosition.foreground,
+            decoration: BoxDecoration(
+              border: Border(left: BorderSide(color: widget.accentColor!, width: 3)),
+            ),
+            child: content,
+          );
+        }
+
         // Decoration
-        if (isCard || isInteractive) {
+        if (isCard || isInteractive || widget.selected) {
           content = AnimatedContainer(
             duration: const Duration(milliseconds: 200),
             decoration: BoxDecoration(
@@ -147,6 +198,8 @@ class _ListItemState extends State<ListItem> {
             child: content,
           );
         }
+
+        if (widget.selected) content = Semantics(selected: true, child: content);
 
         if (isInteractive) {
           return MouseRegion(

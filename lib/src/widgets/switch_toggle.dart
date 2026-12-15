@@ -1,11 +1,13 @@
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme/prime_theme.dart';
 
 /// A switch toggle widget.
 ///
-/// Used to toggle a boolean state on or off.
-class Switch extends StatelessWidget {
+/// Used to toggle a boolean state on or off. It takes keyboard focus, toggles
+/// with Enter or Space, and reports itself as a toggle to accessibility tools.
+class Switch extends StatefulWidget {
   /// Whether the switch is on or off.
   final bool value;
 
@@ -28,6 +30,15 @@ class Switch extends StatelessWidget {
   final String onText;
   final String offText;
 
+  /// The accessible label, for a switch with no visible label beside it.
+  final String? semanticLabel;
+
+  /// The focus node for keyboard focus. One is created when null.
+  final FocusNode? focusNode;
+
+  /// Whether to take keyboard focus when first built.
+  final bool autofocus;
+
   const Switch({
     super.key,
     required this.value,
@@ -38,15 +49,50 @@ class Switch extends StatelessWidget {
     this.annotated = false,
     this.onText = 'On',
     this.offText = 'Off',
+    this.semanticLabel,
+    this.focusNode,
+    this.autofocus = false,
   });
 
   @override
+  State<Switch> createState() => _SwitchState();
+}
+
+class _SwitchState extends State<Switch> {
+  static const Map<ShortcutActivator, Intent> _activationShortcuts = {
+    SingleActivator(LogicalKeyboardKey.enter): ActivateIntent(),
+    SingleActivator(LogicalKeyboardKey.numpadEnter): ActivateIntent(),
+    SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
+  };
+
+  bool _focusHighlight = false;
+
+  bool get _interactive => !widget.disabled && widget.onChanged != null;
+
+  void _toggle() {
+    if (_interactive) widget.onChanged!(!widget.value);
+  }
+
+  late final Map<Type, Action<Intent>> _actions = {
+    ActivateIntent: CallbackAction<ActivateIntent>(
+      onInvoke: (_) {
+        _toggle();
+        return null;
+      },
+    ),
+  };
+
+  @override
   Widget build(BuildContext context) {
+    final value = widget.value;
+    final disabled = widget.disabled;
+    final activeColor = widget.activeColor;
+    final inactiveColor = widget.inactiveColor;
     return PrimeTheme.consumer(
       builder: (context, theme) {
         final colors = theme.colorScheme;
         final cornerRadius = theme.cornerRadius;
-        final isInteractive = !disabled && onChanged != null;
+        final isInteractive = _interactive;
 
         // Colors
         // Off state: surfaceHighlight (gray)
@@ -68,10 +114,16 @@ class Switch extends StatelessWidget {
           knobColor = knobColor.withValues(alpha: 0.5);
         }
 
-        final Widget toggle = MouseRegion(
-          cursor: isInteractive ? SystemMouseCursors.click : SystemMouseCursors.basic,
+        final Widget toggle = FocusableActionDetector(
+          enabled: isInteractive,
+          focusNode: widget.focusNode,
+          autofocus: widget.autofocus,
+          shortcuts: _activationShortcuts,
+          actions: _actions,
+          mouseCursor: isInteractive ? SystemMouseCursors.click : SystemMouseCursors.basic,
+          onShowFocusHighlight: (value) => setState(() => _focusHighlight = value),
           child: GestureDetector(
-            onTap: isInteractive ? () => onChanged!(!value) : null,
+            onTap: isInteractive ? _toggle : null,
             behavior: HitTestBehavior.opaque,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
@@ -84,6 +136,12 @@ class Switch extends StatelessWidget {
                 borderRadius: BorderRadius.circular(cornerRadius),
                 border: Border.all(color: value ? trackColor : colors.borderSubtle, width: 1),
               ),
+              foregroundDecoration: _focusHighlight && isInteractive
+                  ? BoxDecoration(
+                      borderRadius: BorderRadius.circular(cornerRadius),
+                      border: Border.all(color: colors.inputFocus, width: 2),
+                    )
+                  : null,
               child: Stack(
                 children: [
                   AnimatedAlign(
@@ -105,14 +163,15 @@ class Switch extends StatelessWidget {
             ),
           ),
         );
-        if (!annotated) return toggle;
+        final semantic = Semantics(toggled: value, enabled: isInteractive, label: widget.semanticLabel, child: toggle);
+        if (!widget.annotated) return semantic;
         return Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            toggle,
+            semantic,
             const SizedBox(width: 8),
             Text(
-              value ? onText : offText,
+              value ? widget.onText : widget.offText,
               style: theme.textTheme.bodySmall.copyWith(height: 1.2, color: disabled ? colors.textPlaceholder : colors.textPrimary),
             ),
           ],

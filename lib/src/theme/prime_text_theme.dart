@@ -11,6 +11,20 @@ class PrimeTextTheme {
   final TextStyle label;
   final TextStyle link;
 
+  final TextStyle? _bodyCompact;
+  final TextStyle? _bodyXSmall;
+  final TextStyle? _mono;
+
+  /// 13px body text for dense desktop and web layouts. Defaults to [bodySmall] at 13px.
+  TextStyle get bodyCompact => _bodyCompact ?? bodySmall.merge(PrimeTypography.bodyCompact.copyWith(color: bodySmall.color));
+
+  /// 12px body text: captions, table cells and toolbar labels. Defaults to [bodySmall] at 12px.
+  TextStyle get bodyXSmall => _bodyXSmall ?? bodySmall.merge(PrimeTypography.bodyXSmall.copyWith(color: bodySmall.color));
+
+  /// Regular-weight monospace body text, for values and code. Defaults to
+  /// [PrimeTypography.mono] in [bodySmall]'s color.
+  TextStyle get mono => _mono ?? PrimeTypography.mono.copyWith(color: bodySmall.color);
+
   const PrimeTextTheme({
     required this.heading,
     required this.title,
@@ -18,7 +32,12 @@ class PrimeTextTheme {
     required this.bodySmall,
     required this.label,
     required this.link,
-  });
+    TextStyle? bodyCompact,
+    TextStyle? bodyXSmall,
+    TextStyle? mono,
+  }) : _bodyCompact = bodyCompact,
+       _bodyXSmall = bodyXSmall,
+       _mono = mono;
 
   factory PrimeTextTheme.base() {
     return const PrimeTextTheme(

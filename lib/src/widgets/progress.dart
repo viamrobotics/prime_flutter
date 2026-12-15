@@ -159,3 +159,129 @@ class _SpinnerPainter extends CustomPainter {
     return oldDelegate.progress != progress || oldDelegate.color != color;
   }
 }
+
+/// A horizontal progress bar.
+///
+/// With a [value] between 0 and 1 it shows how much is done. With no value it
+/// shows an indeterminate sweep, for work whose length is unknown.
+///
+/// ```dart
+/// ProgressBar(value: uploaded / total)
+/// ```
+class ProgressBar extends StatefulWidget {
+  /// The fraction done, from 0 to 1. Null shows an indeterminate sweep.
+  final double? value;
+
+  /// The bar's thickness. Defaults to 4.
+  final double height;
+
+  /// The filled part. Defaults to the theme's `actionPrimaryBg`.
+  final Color? color;
+
+  /// The unfilled track. Defaults to the theme's `surfaceHighlight`.
+  final Color? trackColor;
+
+  /// The accessible label, such as "Uploading".
+  final String? semanticLabel;
+
+  const ProgressBar({super.key, this.value, this.height = 4, this.color, this.trackColor, this.semanticLabel});
+
+  @override
+  State<ProgressBar> createState() => _ProgressBarState();
+}
+
+class _ProgressBarState extends State<ProgressBar> with SingleTickerProviderStateMixin {
+  AnimationController? _sweep;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncSweep();
+  }
+
+  @override
+  void didUpdateWidget(ProgressBar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    _syncSweep();
+  }
+
+  void _syncSweep() {
+    if (widget.value == null) {
+      _sweep ??= AnimationController(vsync: this, duration: const Duration(milliseconds: 1200))..repeat();
+    } else {
+      _sweep?.dispose();
+      _sweep = null;
+    }
+  }
+
+  @override
+  void dispose() {
+    _sweep?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PrimeTheme.of(context);
+    final color = widget.color ?? theme.colorScheme.actionPrimaryBg;
+    final track = widget.trackColor ?? theme.colorScheme.surfaceHighlight;
+    final value = widget.value?.clamp(0.0, 1.0);
+    final radius = BorderRadius.circular(widget.height / 2);
+
+    final Widget bar;
+    if (value != null) {
+      bar = Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: FractionallySizedBox(
+          widthFactor: value,
+          heightFactor: 1,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: color, borderRadius: radius),
+          ),
+        ),
+      );
+    } else {
+      bar = AnimatedBuilder(
+        animation: _sweep!,
+        builder: (context, child) => CustomPaint(
+          painter: _SweepPainter(progress: _sweep!.value, color: color),
+        ),
+      );
+    }
+
+    return Semantics(
+      label: widget.semanticLabel,
+      value: value == null ? null : '${(value * 100).round()}%',
+      child: SizedBox(
+        height: widget.height,
+        width: double.infinity,
+        child: ClipRRect(
+          borderRadius: radius,
+          child: DecoratedBox(
+            decoration: BoxDecoration(color: track),
+            child: bar,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SweepPainter extends CustomPainter {
+  final double progress;
+  final Color color;
+
+  _SweepPainter({required this.progress, required this.color});
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // A segment a third of the width travels from just off the start to just off the end.
+    final segment = size.width / 3;
+    final left = -segment + (size.width + segment) * progress;
+    final rect = Rect.fromLTWH(left, 0, segment, size.height);
+    canvas.drawRRect(RRect.fromRectAndRadius(rect, Radius.circular(size.height / 2)), Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(covariant _SweepPainter oldDelegate) => oldDelegate.progress != progress || oldDelegate.color != color;
+}

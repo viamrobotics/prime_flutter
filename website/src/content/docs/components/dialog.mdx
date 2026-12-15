@@ -34,3 +34,21 @@ The dialog uses the `PrimeTheme` of the context you pass to `Dialog.show`, even 
 ## Forms in a dialog
 
 `DialogAction` buttons always close the dialog with their value. For a dialog whose buttons depend on what the user types, such as a password prompt whose Connect button stays disabled until there is text, use `Modal.show`. It is a route, so the content can close it with `Navigator.of(context).pop(value)`, and Android back closes it.
+
+## Width, disabled actions and keyboard
+
+```dart
+Dialog.show<String>(
+  context: context,
+  title: const Text('Rename program'),
+  semanticLabel: 'Rename program',
+  width: 560,
+  actions: [
+    const DialogAction(label: Text('Cancel')),
+    DialogAction(label: const Text('Rename'), value: 'rename', variant: ButtonVariant.primary, disabled: name.isEmpty),
+  ],
+  child: const RenameForm(),
+);
+```
+
+The dialog takes focus and keeps Tab inside itself, closes on Escape, and presses its last enabled primary, danger or success action on Enter while focus is not in a text field. Its content can close it with a value: `Dialog.close(context, name)`.

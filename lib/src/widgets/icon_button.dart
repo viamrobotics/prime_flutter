@@ -12,6 +12,8 @@ enum IconButtonSize { medium, large }
 
 /// An icon-only button for user triggered actions.
 ///
+/// It takes keyboard focus and is pressed with Enter or Space.
+///
 /// ```dart
 /// IconButton(
 ///   icon: const Icon(PrimeIcons.trashCanOutline),
@@ -40,8 +42,15 @@ class IconButton extends StatelessWidget {
   /// Replaces the icon with a [Progress] spinner.
   final bool loading;
 
-  /// Whether [label] is surfaced as a tooltip.
+  /// Whether [label] is surfaced as a tooltip. The tooltip still shows while
+  /// [disabled], so a dimmed button can say what it does.
   final bool showTooltip;
+
+  /// The focus node for keyboard focus. One is created when null.
+  final FocusNode? focusNode;
+
+  /// Whether to take keyboard focus when first built.
+  final bool autofocus;
 
   const IconButton({
     super.key,
@@ -53,6 +62,8 @@ class IconButton extends StatelessWidget {
     this.size = IconButtonSize.medium,
     this.loading = false,
     this.showTooltip = true,
+    this.focusNode,
+    this.autofocus = false,
   });
 
   @override
@@ -64,6 +75,9 @@ class IconButton extends StatelessWidget {
       disabled: disabled,
       onTap: onPressed,
       semanticLabel: label,
+      focusable: true,
+      focusNode: focusNode,
+      autofocus: autofocus,
       builder: (context, hovered, pressed) {
         final colors = _colors(theme.colorScheme, hovered, pressed);
         return AnimatedContainer(
@@ -84,7 +98,7 @@ class IconButton extends StatelessWidget {
       },
     );
 
-    if (label != null && showTooltip && !disabled) {
+    if (label != null && showTooltip) {
       button = Tooltip(message: label, hoverDelay: const Duration(milliseconds: 500), child: button);
     }
     return button;

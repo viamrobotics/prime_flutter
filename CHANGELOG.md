@@ -1,3 +1,35 @@
+## 0.3.8
+Fills gaps found while building a Flutter web app on Prime: keyboard and screen-reader support on the core controls, compact sizes, and missing states. Everything is opt-in, and the default look is unchanged except where noted under "Behavior changes".
+
+* Fixed `Floating` (behind `Tooltip`, menus, pickers and popovers) keeping its overlay shown while closed. On the web with semantics on, each closed instance left an empty, full-screen node over the page that took pointer and wheel events, so a platform view underneath (an `HtmlElementView`) received none. The overlay is now shown only while the popup is.
+* Added `Pressable`, the hover and press helper behind Prime's buttons and menu items, to the public API. With `focusable` it takes keyboard focus, is pressed with Enter or Space, and draws a focus ring; it also takes `selected`, `focusNode`, `autofocus`, `focusRingRadius` and `mouseCursor`.
+* `Button`, `IconButton`, `Switch`, `SegmentedButton` segments, `TabBar` tabs, the `Dropdown` trigger and a tappable `Card` take keyboard focus, show a focus ring when focused from the keyboard, are pressed with Enter or Space, and report their role and state (button, toggled, selected, expanded) to accessibility tools.
+* `Button` gained `size` (`ButtonSize.compact` is 30px tall with 12px text, the size of Prime for the web's button), `loading` (a spinner in place of the icon, taps ignored), `selected`, `focusNode`, `autofocus` and `semanticLabel`. A label too long for its box now ends in an ellipsis instead of overflowing. `padding` defaults to `Button.defaultPadding`, or `Button.compactPadding` for the compact size.
+* `IconButton` keeps its tooltip while disabled, and gained `focusNode` and `autofocus`.
+* `Switch` gained `semanticLabel`, `focusNode` and `autofocus`.
+* `SegmentedButton` gained `disabledSegments`. Segments shrink, with an ellipsis, when the row is too narrow.
+* `TabBar` gained `alignment` (`TabBarAlignment.center`) and `labelStyle`. Icons in a tab follow its text color at 16px. The left and right arrow keys select the neighbouring tab.
+* `Dropdown` follows an enclosing `Field`'s `state` and `disabled`, and gained `disabledItems`, `dense` (a 28px trigger, matching a dense `Input`), `focusNode` and `autofocus`. The list opens with Enter, Space or the down arrow; the arrows, Home and End move through the enabled items, Enter or Space picks one, Escape closes it, and focus returns to the trigger.
+* `Dialog.show` gained `width`, `maxHeight` and `semanticLabel`, and `DialogAction` gained `disabled`. The dialog takes focus when it opens and keeps Tab inside itself, gives focus back when it closes, closes on Escape when the barrier or a close button could close it, presses its last enabled primary, danger or success action on Enter (outside text fields), and is announced as a dialog. `Dialog.close(context, result)` closes it from its content, for example from a form once it validates.
+* `Toast.show` returns a `ToastHandle` (`dismiss()`, `isActive`) and gained `icon` and `replace`.
+* `Input` gained `onSubmit`, which receives the text (`onSubmitted` still works), and `style`, merged over the default text style, for example for monospace.
+* `Label` gained `trailing`, a widget at the end of the label's line. `Divider` gained `spacing` and `indent`. `Badge` gained `iconSize`.
+* `StatusPill` gained `StatusPillVariant.info` and `uppercase` (on by default).
+* `ListItem` gained `selected`, `accentColor` (a bar along the leading edge) and `dense` (36px tall, 14px title).
+* Added `ProgressBar`, a horizontal bar that fills to its `value`, or sweeps when the value is null.
+* Added `Card`, a bordered surface with an optional title row and `onTap`.
+* Added `DragHandle`, the grip for the widgets-layer `ReorderableList`, and `DragHandle.proxyDecorator`, which outlines the dragged item instead of shadowing it.
+* Added `bodyCompact` (13px), `bodyXSmall` (12px) and `mono` (regular-weight Roboto Mono) to `PrimeTextTheme` and `PrimeTypography`. The text theme's fields are optional and derived from `bodySmall` when not given, so existing `PrimeTextTheme` constructors still compile.
+* Added `borderMedium`, `statusWarningText` and `statusSuccessBright` to `PrimeColorScheme` (optional, defaulting to the light values), and `gray3`, `gray4`, `warningText` and `successBright` to `PrimeColors`. No widget uses them yet.
+* The example app has a "Web and Desktop" screen.
+* **BREAKING** for files that import both `package:flutter/material.dart` and `prime_flutter`: the new `Card` shares its name with Material's, like `Badge` and `Divider`.
+
+### Behavior changes
+* A disabled `Dropdown` now looks disabled, like a disabled `Input`: a gray fill and muted text. Before, it looked enabled.
+* Only one toast shows at a time: `Toast.show` replaces the toast on screen. Pass `replace: false` to keep the old behavior, where toasts were drawn on top of each other in the same spot.
+* Opening a `Dropdown` moves focus into its list, so it closes the on-screen keyboard of a focused text field.
+* A `switch` over `StatusPillVariant` with no default case must handle `info`.
+
 ## 0.3.7
 * Fixed the bottom safe area under a `NavigationBar` (the iOS home indicator area) showing the scaffold background instead of the bar's color. `NavigationBar` now pads itself by the bottom inset, so its background reaches the screen edge while its items stay in place. `Scaffold` no longer wraps a `NavigationBar` in a `SafeArea`. Other bottom bars are still wrapped as before.
 

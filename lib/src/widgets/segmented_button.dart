@@ -6,6 +6,10 @@ import '../../prime_flutter.dart';
 ///
 /// Allows users to select one or multiple options from a set.
 /// The look and feel matches the Secondary Button variant.
+///
+/// Each segment takes keyboard focus and is chosen with Enter or Space, and
+/// reports its selected state to accessibility tools. When the row is too
+/// narrow, segment labels shrink and end in an ellipsis.
 class SegmentedButton<T> extends StatelessWidget {
   /// The segments to display. Keys are the values, values are the labels (widgets).
   final Map<T, Widget> segments;
@@ -32,10 +36,14 @@ class SegmentedButton<T> extends StatelessWidget {
     this.multiSelect = false,
     this.allowEmpty = false,
     this.disabled = false,
+    this.disabledSegments = const {},
   });
 
   /// Whether the whole control rejects taps.
   final bool disabled;
+
+  /// Segments that reject taps and render dimmed, while the rest stay usable.
+  final Set<T> disabledSegments;
 
   @override
   Widget build(BuildContext context) {
@@ -51,15 +59,18 @@ class SegmentedButton<T> extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 for (final entry in segments.entries)
-                  _Segment<T>(
-                    value: entry.key,
-                    label: entry.value,
-                    isSelected: selected.contains(entry.key),
-                    isFirst: entry.key == segments.keys.first,
-                    isLast: entry.key == segments.keys.last,
-                    cornerRadius: cornerRadius,
-                    onTap: () => _handleTap(entry.key),
-                    theme: theme,
+                  Flexible(
+                    child: _Segment<T>(
+                      value: entry.key,
+                      label: entry.value,
+                      isSelected: selected.contains(entry.key),
+                      isFirst: entry.key == segments.keys.first,
+                      isLast: entry.key == segments.keys.last,
+                      disabled: disabled || onSelectionChanged == null || disabledSegments.contains(entry.key),
+                      cornerRadius: cornerRadius,
+                      onTap: () => _handleTap(entry.key),
+                      theme: theme,
+                    ),
                   ),
               ],
             ),
@@ -70,7 +81,7 @@ class SegmentedButton<T> extends StatelessWidget {
   }
 
   void _handleTap(T value) {
-    if (onSelectionChanged == null || disabled) return;
+    if (onSelectionChanged == null || disabled || disabledSegments.contains(value)) return;
 
     final newSelected = Set<T>.from(selected);
 
@@ -105,6 +116,7 @@ class _Segment<T> extends StatefulWidget {
   final bool isSelected;
   final bool isFirst;
   final bool isLast;
+  final bool disabled;
   final double cornerRadius;
   final VoidCallback onTap;
   final PrimeThemeData theme;
@@ -115,6 +127,7 @@ class _Segment<T> extends StatefulWidget {
     required this.isSelected,
     required this.isFirst,
     required this.isLast,
+    required this.disabled,
     required this.cornerRadius,
     required this.onTap,
     required this.theme,
@@ -129,40 +142,38 @@ class _SegmentState<T> extends State<_Segment<T>> {
   Widget build(BuildContext context) {
     final colors = widget.theme.colorScheme;
 
-    // Determine colors based on state
-    Color backgroundColor = widget.isSelected ? colors.actionNeutralBg : colors.surfaceHighlight;
-    Color foregroundColor = colors.textPrimary;
+    final background = widget.isSelected ? colors.actionNeutralBg : colors.surfaceHighlight;
+    final foreground = widget.disabled ? colors.textPlaceholder : colors.textPrimary;
 
-    // Border Radius: only outer corners should be rounded
+    // Only the outer corners are rounded.
     final radius = Radius.circular(widget.cornerRadius);
     final borderRadius = BorderRadius.horizontal(left: widget.isFirst ? radius : Radius.zero, right: widget.isLast ? radius : Radius.zero);
 
-    // Border Logic
-    final darkBorder = colors.textTertiary;
-    final lightBorder = colors.borderSubtle;
-
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: widget.onTap,
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeInOut,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          decoration: BoxDecoration(
-            color: backgroundColor,
-            borderRadius: borderRadius,
-            border: Border.all(color: widget.isSelected ? darkBorder : lightBorder, width: 1),
+    return Pressable(
+      onTap: widget.onTap,
+      disabled: widget.disabled,
+      selected: widget.isSelected,
+      focusable: true,
+      focusRingRadius: widget.cornerRadius,
+      builder: (context, hovered, pressed) => AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeInOut,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: borderRadius,
+          border: Border.all(color: widget.isSelected ? colors.textTertiary : colors.borderSubtle, width: 1),
+        ),
+        child: DefaultTextStyle(
+          style: widget.theme.textTheme.bodyDefault.copyWith(
+            color: foreground,
+            fontWeight: widget.isSelected ? FontWeight.w600 : FontWeight.normal,
+            height: 1.0,
           ),
-          child: DefaultTextStyle(
-            style: widget.theme.textTheme.bodyDefault.copyWith(
-              color: foregroundColor,
-              fontWeight: widget.isSelected ? FontWeight.w600 : FontWeight.normal,
-              height: 1.0,
-            ),
-            child: widget.label,
-          ),
+          maxLines: 1,
+          softWrap: false,
+          overflow: TextOverflow.ellipsis,
+          child: widget.label,
         ),
       ),
     );

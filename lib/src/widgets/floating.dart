@@ -117,17 +117,33 @@ class _FloatingState extends State<Floating> {
     super.dispose();
   }
 
-  final OverlayPortalController _controller = OverlayPortalController();
+  OverlayPortalController _controller = OverlayPortalController();
   final LayerLink _link = LayerLink();
+  bool _hideScheduled = false;
 
+  // The portal is shown only while the popup is. A shown portal with nothing in it
+  // still adds a full-screen node to the web semantics tree, which takes pointer events.
   @override
   void initState() {
     super.initState();
-    // The portal stays shown for the life of the widget and renders nothing
-    // while hidden, because the controller cannot be toggled during a build.
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _controller.show();
-    });
+    if (widget.visible) _controller.show();
+  }
+
+  @override
+  void didUpdateWidget(Floating oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.visible && !_controller.isShowing) {
+      // A controller cannot be shown during a build, but one shown before it is
+      // attached is: the portal adopts its state when handed the new controller.
+      _controller = OverlayPortalController()..show();
+    } else if (!widget.visible && _controller.isShowing && !_hideScheduled) {
+      // Nor hidden during a build. The overlay child is empty until then.
+      _hideScheduled = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        _hideScheduled = false;
+        if (mounted && !widget.visible && _controller.isShowing) _controller.hide();
+      });
+    }
   }
 
   /// Flips a vertical placement when the anchor sits too close to that edge.

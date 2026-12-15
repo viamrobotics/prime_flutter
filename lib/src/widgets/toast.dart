@@ -6,6 +6,33 @@ import '../../prime_flutter.dart';
 
 enum ToastVariant { neutral, success, info, warning, danger }
 
+/// A toast shown by [Toast.show]. Use it to close the toast early.
+class ToastHandle {
+  ToastHandle._();
+
+  GlobalKey<_ToastOverlayState>? _key;
+  OverlayEntry? _entry;
+
+  /// Whether the toast is still on screen.
+  bool get isActive => _entry != null;
+
+  /// Closes the toast with its exit animation.
+  void dismiss() {
+    final state = _key?.currentState;
+    if (state != null) {
+      state._dismiss();
+    } else {
+      _remove();
+    }
+  }
+
+  void _remove() {
+    _entry?.remove();
+    _entry = null;
+    if (identical(Toast._current, this)) Toast._current = null;
+  }
+}
+
 /// A toast widget used to show temporary messages.
 class Toast extends StatelessWidget {
   /// The message to display.
@@ -20,16 +47,32 @@ class Toast extends StatelessWidget {
   /// Callback for the close button.
   final VoidCallback? onClose;
 
-  const Toast({super.key, required this.message, this.variant = ToastVariant.neutral, this.action, this.onClose});
+  /// Replaces the variant's icon. The neutral variant's default is
+  /// [PrimeIcons.domain].
+  final IconData? icon;
 
-  /// Shows a toast message.
-  static void show(
+  const Toast({super.key, required this.message, this.variant = ToastVariant.neutral, this.action, this.onClose, this.icon});
+
+  static ToastHandle? _current;
+
+  /// Shows a toast message, and returns a handle that can close it early.
+  ///
+  /// Only one toast shows at a time: a new one replaces the one on screen,
+  /// unless [replace] is false. Toasts that are not replaced stack in the same
+  /// spot.
+  static ToastHandle show(
     BuildContext context, {
     required String message,
     ToastVariant variant = ToastVariant.neutral,
     Duration duration = const Duration(seconds: 4),
     Widget? action,
+    IconData? icon,
+    bool replace = true,
   }) {
+    if (replace) _current?._remove();
+    final handle = ToastHandle._();
+    final key = GlobalKey<_ToastOverlayState>();
+    handle._key = key;
     final overlay = Overlay.of(context);
     final themes = InheritedTheme.capture(from: context, to: overlay.context);
     late OverlayEntry entry;
@@ -43,20 +86,23 @@ class Toast extends StatelessWidget {
       builder: (context) {
         return themes.wrap(
           _ToastOverlay(
+            key: key,
             message: message,
             variant: variant,
             duration: duration,
             action: action,
+            icon: icon,
             bottomOffset: bottomOffset,
-            onDismiss: () {
-              entry.remove();
-            },
+            onDismiss: handle._remove,
           ),
         );
       },
     );
 
     overlay.insert(entry);
+    handle._entry = entry;
+    _current = handle;
+    return handle;
   }
 
   @override
@@ -104,7 +150,7 @@ class Toast extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Icon(iconData, color: iconColor, size: 20),
+                  Icon(icon ?? iconData, color: iconColor, size: 20),
                   const SizedBox(width: 12),
                   Flexible(child: Text(message)),
                   if (action != null) ...[const SizedBox(width: 16), action!],
@@ -133,14 +179,17 @@ class _ToastOverlay extends StatefulWidget {
   final Widget? action;
   final VoidCallback onDismiss;
   final double bottomOffset;
+  final IconData? icon;
 
   const _ToastOverlay({
+    super.key,
     required this.message,
     required this.variant,
     required this.duration,
     required this.onDismiss,
     required this.bottomOffset,
     this.action,
+    this.icon,
   });
 
   @override
@@ -177,8 +226,9 @@ class _ToastOverlayState extends State<_ToastOverlay> with SingleTickerProviderS
 
   void _dismiss() {
     _timer?.cancel();
+    if (_controller.status == AnimationStatus.reverse) return;
     _controller.reverse().then((_) {
-      widget.onDismiss();
+      if (mounted) widget.onDismiss();
     });
   }
 
@@ -204,7 +254,7 @@ class _ToastOverlayState extends State<_ToastOverlay> with SingleTickerProviderS
               child: SlideTransition(position: _offset, child: child),
             );
           },
-          child: Toast(message: widget.message, variant: widget.variant, action: widget.action, onClose: _dismiss),
+          child: Toast(message: widget.message, variant: widget.variant, action: widget.action, icon: widget.icon, onClose: _dismiss),
         ),
       ),
     );

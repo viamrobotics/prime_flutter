@@ -16,6 +16,8 @@ class PrimeColors {
   static const Color gray7 = Color(0xFF7A7C80);
   static const Color gray6 = Color(0xFF9C9CA4);
   static const Color gray5 = Color(0xFFC5C6CC);
+  static const Color gray4 = Color(0xFFD7D7D9);
+  static const Color gray3 = Color(0xFFE4E4E6);
   static const Color gray2 = Color(0xFFEDEEF0);
   static const Color gray1_5 = Color(0xFFF1F1F4);
   static const Color gray1 = Color(0xFFFBFBFC);
@@ -37,6 +39,8 @@ class PrimeColors {
   static const Color successMedium = Color(0xFFB9DCBC);
   static const Color warningMedium = Color(0xFFE9C89D);
   static const Color warningBright = Color(0xFFEFA300);
+  static const Color warningText = Color(0xFFB88A09);
+  static const Color successBright = Color(0xFF00C907);
   static const Color pendingLight = Color(0xFFF5EBFF);
   static const Color pendingMedium = Color(0xFFD3C1F6);
   static const Color pendingDark = Color(0xFF7C2FCA);

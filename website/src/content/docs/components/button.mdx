@@ -148,3 +148,17 @@ Button(
 ```
 
 </Preview>
+
+## Compact, loading and selected
+
+`ButtonSize.compact` is 30px tall with 12px text, the size of Prime for the web's button. `loading` shows a spinner and ignores taps. `selected` shows a toggled-on button. A label too long for its box ends in an ellipsis.
+
+```dart
+Button(label: const Text('Run'), size: ButtonSize.compact, onPressed: run)
+Button(label: const Text('Saving'), loading: true, onPressed: save)
+Button(label: const Text('Snap'), selected: snapOn, onPressed: toggleSnap)
+```
+
+## Keyboard
+
+Buttons take keyboard focus, show a focus ring when focused from the keyboard, and are pressed with Enter or Space.

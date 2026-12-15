@@ -32,6 +32,10 @@ class Label extends StatelessWidget {
   /// Additional muted text after the label, such as "(optional)".
   final String? detail;
 
+  /// A widget at the end of the label's line, such as a help icon, a value
+  /// readout or a small action. With room to spare it sits at the far end.
+  final Widget? trailing;
+
   const Label({
     super.key,
     required this.label,
@@ -40,6 +44,7 @@ class Label extends StatelessWidget {
     this.required = false,
     this.disabled = false,
     this.detail,
+    this.trailing,
   });
 
   @override
@@ -51,7 +56,7 @@ class Label extends StatelessWidget {
     final required = this.required || (field?.required ?? false);
     final style = theme.textTheme.bodySmall.copyWith(height: 1.3, color: disabled ? c.textPlaceholder : c.textSecondary);
 
-    final text = Row(
+    Widget text = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Flexible(
@@ -61,6 +66,23 @@ class Label extends StatelessWidget {
         if (detail != null && detail!.isNotEmpty) Text(' $detail', style: style.copyWith(color: c.textPlaceholder)),
       ],
     );
+
+    if (trailing != null) {
+      text = Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Flexible(child: text),
+          const SizedBox(width: 8),
+          DefaultTextStyle(
+            style: style,
+            child: IconTheme.merge(
+              data: IconThemeData(size: 16, color: c.iconSecondary),
+              child: trailing!,
+            ),
+          ),
+        ],
+      );
+    }
 
     if (child == null) return text;
     if (position == LabelPosition.left) {

@@ -22,7 +22,7 @@ Prime Flutter provides a set of polished, reusable widgets that adhere to a cons
 -   **AppBar**: A clean, customizable app bar.
 -   **PrimeSheet**: A modal bottom sheet with a modern look and feel.
 -   **FilterPill**: Selectable chips for filtering content.
--   **Progress**: Circular progress indicators.
+-   **Progress**, **ProgressBar**: A spinner, and a horizontal bar that fills to a value or sweeps.
 -   **Scaffold**: A scaffold wrapper that integrates seamlessly with the Prime theme.
 -   **PrimeBanner**, **SiteBanner**, **NotificationContainer** / **Notify**: Inline alerts, app-wide banners, and stacked notifications.
 -   **IconButton**, **FloatingMenu**, **ContextMenu**, **NavDropdown**: Icon-only actions and anchored menus.
@@ -40,6 +40,11 @@ Prime Flutter provides a set of polished, reusable widgets that adhere to a cons
 -   **Panes**, **SplitPane**: Resizable split-pane layouts driven by a layout tree, with tabbed stacks.
 -   **TreeView**: An expandable, selectable tree with keyboard navigation.
 -   **Chart**, **ChartPlot**, **ChartLegend**, **ChartTable**: A time-series line chart with a tooltip, a toggleable legend, and a table view.
+-   **Card**, **DragHandle**, **Pressable**: A bordered surface, the grip for a reorderable list, and the hover, press and keyboard helper behind Prime's buttons.
+
+### Web and desktop
+
+The controls work with a keyboard and a screen reader: buttons, switches, segments, tabs and dropdowns take focus, show a focus ring when focused from the keyboard, and are pressed with Enter or Space; dialogs keep Tab inside, close on Escape and press their primary action on Enter. For dense layouts, use `ButtonSize.compact`, `Dropdown.dense`, `Input.dense`, `ListItem.dense` and the `bodyCompact`, `bodyXSmall` and `mono` text styles.
 
 ## Getting started
 

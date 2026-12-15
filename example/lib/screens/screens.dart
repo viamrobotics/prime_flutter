@@ -31,6 +31,7 @@ export 'widgets/form_controls_screen.dart';
 export 'widgets/menus_screen.dart';
 export 'widgets/tool_panel_screen.dart';
 export 'widgets/workbench_screen.dart';
+export 'widgets/web_desktop_screen.dart';
 
 // tools
 export 'theme_editor/theme_editor_screen.dart';
