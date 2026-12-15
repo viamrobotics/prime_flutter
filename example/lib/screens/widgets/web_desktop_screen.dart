@@ -182,8 +182,10 @@ class _SegmentAndTabStatesState extends State<SegmentAndTabStates> {
             onSelectionChanged: (v) => setState(() => _space = v),
           ),
         ),
-        SizedBox(
+        // TabBar fades its edges into surfaceOffset, the app bar color it is built for.
+        Container(
           width: 420,
+          color: PrimeTheme.of(context).colorScheme.surfaceOffset,
           child: TabBar(
             alignment: TabBarAlignment.center,
             labelStyle: PrimeTheme.of(context).textTheme.bodySmall,

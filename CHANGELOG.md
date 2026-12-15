@@ -1,6 +1,7 @@
 ## 0.3.8
 Fills gaps found while building a Flutter web app on Prime: keyboard and screen-reader support on the core controls, compact sizes, and missing states. Everything is opt-in, and the default look is unchanged except where noted under "Behavior changes".
 
+* Fixed the placeholder of `Input`, `Textarea` and other `RawInput` fields being clipped at the bottom inside a `Dialog` or any other `DefaultTextStyle` that sets a line height. The placeholder took the surrounding line height while the typed text did not, so it was taller than the field. The field's height is unchanged.
 * Fixed `Floating` (behind `Tooltip`, menus, pickers and popovers) keeping its overlay shown while closed. On the web with semantics on, each closed instance left an empty, full-screen node over the page that took pointer and wheel events, so a platform view underneath (an `HtmlElementView`) received none. The overlay is now shown only while the popup is.
 * Added `Pressable`, the hover and press helper behind Prime's buttons and menu items, to the public API. With `focusable` it takes keyboard focus, is pressed with Enter or Space, and draws a focus ring; it also takes `selected`, `focusNode`, `autofocus`, `focusRingRadius` and `mouseCursor`.
 * `Button`, `IconButton`, `Switch`, `SegmentedButton` segments, `TabBar` tabs, the `Dropdown` trigger and a tappable `Card` take keyboard focus, show a focus ring when focused from the keyboard, are pressed with Enter or Space, and report their role and state (button, toggled, selected, expanded) to accessibility tools.
