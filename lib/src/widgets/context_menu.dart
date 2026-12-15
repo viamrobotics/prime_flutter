@@ -179,7 +179,9 @@ class FloatingMenu extends StatelessWidget {
         label: label,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: TapListener(onTap: () => onChange(!isOpen), child: control),
+          child: SelectionContainer.disabled(
+            child: TapListener(onTap: () => onChange(!isOpen), child: control),
+          ),
         ),
       ),
     );

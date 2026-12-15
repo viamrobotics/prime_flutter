@@ -125,22 +125,24 @@ class Checkbox extends StatelessWidget {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: isDisabled ? null : () => onChanged?.call(indeterminate ? true : !checked),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(icon, size: 22, color: color),
-                if (label != null) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: DefaultTextStyle(
-                      style: theme.textTheme.bodyDefault.copyWith(height: 1.25, color: isDisabled ? c.textPlaceholder : c.textPrimary),
-                      child: label!,
+          child: SelectionContainer.disabled(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(icon, size: 22, color: color),
+                  if (label != null) ...[
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: DefaultTextStyle(
+                        style: theme.textTheme.bodyDefault.copyWith(height: 1.25, color: isDisabled ? c.textPlaceholder : c.textPrimary),
+                        child: label!,
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),

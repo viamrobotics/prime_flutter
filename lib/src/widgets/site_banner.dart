@@ -110,7 +110,9 @@ class SiteBanner extends StatelessWidget {
                       onTap: onTap,
                       child: MouseRegion(
                         cursor: onTap != null ? SystemMouseCursors.click : MouseCursor.defer,
-                        child: Text(value!, style: valueStyle),
+                        child: onTap == null
+                            ? Text(value!, style: valueStyle)
+                            : SelectionContainer.disabled(child: Text(value!, style: valueStyle)),
                       ),
                     ),
                 ],
@@ -120,15 +122,17 @@ class SiteBanner extends StatelessWidget {
               const SizedBox(width: 12),
               GestureDetector(
                 onTap: onLinkTap,
-                child: MouseRegion(
-                  cursor: SystemMouseCursors.click,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(linkText!, style: theme.textTheme.bodySmall.copyWith(fontSize: 12, color: linkColor)),
-                      const SizedBox(width: 4),
-                      Icon(PrimeIcons.openInNew, size: 14, color: linkColor),
-                    ],
+                child: SelectionContainer.disabled(
+                  child: MouseRegion(
+                    cursor: SystemMouseCursors.click,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(linkText!, style: theme.textTheme.bodySmall.copyWith(fontSize: 12, color: linkColor)),
+                        const SizedBox(width: 4),
+                        Icon(PrimeIcons.openInNew, size: 14, color: linkColor),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -223,15 +227,17 @@ class SiteBanner extends StatelessWidget {
     if (segment.onTap != null) {
       return GestureDetector(
         onTap: segment.onTap,
-        child: MouseRegion(
-          cursor: SystemMouseCursors.click,
-          child: Text(
-            segment.text,
-            style: base.copyWith(
-              fontWeight: FontWeight.w700,
-              color: c.textInverse,
-              decoration: TextDecoration.underline,
-              decorationColor: c.textInverse.withValues(alpha: 0.45),
+        child: SelectionContainer.disabled(
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            child: Text(
+              segment.text,
+              style: base.copyWith(
+                fontWeight: FontWeight.w700,
+                color: c.textInverse,
+                decoration: TextDecoration.underline,
+                decorationColor: c.textInverse.withValues(alpha: 0.45),
+              ),
             ),
           ),
         ),

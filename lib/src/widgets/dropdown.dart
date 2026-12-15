@@ -222,41 +222,43 @@ class _DropdownState<T> extends State<Dropdown<T>> {
               child: GestureDetector(
                 onTap: disabled ? null : _open,
                 behavior: HitTestBehavior.opaque,
-                child: Container(
-                  key: _triggerKey,
-                  height: metrics.trigger,
-                  padding: EdgeInsets.symmetric(horizontal: metrics.padding),
-                  decoration: BoxDecoration(
-                    color: disabled ? theme.colorScheme.surfaceHighlight : theme.colorScheme.surfaceBase,
-                    borderRadius: BorderRadius.circular(theme.cornerRadius),
-                    border: Border.all(
-                      color: switch (state) {
-                        InputState.error => theme.colorScheme.statusDangerDark,
-                        InputState.warn => theme.colorScheme.statusWarningDark,
-                        _ => highlighted ? theme.colorScheme.inputFocus : theme.colorScheme.borderSubtle,
-                      },
-                      width: highlighted ? 2 : 1,
-                    ),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: DefaultTextStyle(
-                          style: textStyle.copyWith(
-                            color: disabled
-                                ? theme.colorScheme.textPlaceholder
-                                : (hasValue ? theme.colorScheme.textPrimary : theme.colorScheme.textTertiary),
-                            height: 1.25,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          child: hasValue
-                              ? (widget.itemBuilder != null ? widget.itemBuilder!(widget.value as T) : Text('${widget.value}'))
-                              : Text(widget.placeholder ?? ''),
-                        ),
+                child: SelectionContainer.disabled(
+                  child: Container(
+                    key: _triggerKey,
+                    height: metrics.trigger,
+                    padding: EdgeInsets.symmetric(horizontal: metrics.padding),
+                    decoration: BoxDecoration(
+                      color: disabled ? theme.colorScheme.surfaceHighlight : theme.colorScheme.surfaceBase,
+                      borderRadius: BorderRadius.circular(theme.cornerRadius),
+                      border: Border.all(
+                        color: switch (state) {
+                          InputState.error => theme.colorScheme.statusDangerDark,
+                          InputState.warn => theme.colorScheme.statusWarningDark,
+                          _ => highlighted ? theme.colorScheme.inputFocus : theme.colorScheme.borderSubtle,
+                        },
+                        width: highlighted ? 2 : 1,
                       ),
-                      Icon(PrimeIcons.chevronDown, size: metrics.icon, color: theme.colorScheme.textTertiary),
-                    ],
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: DefaultTextStyle(
+                            style: textStyle.copyWith(
+                              color: disabled
+                                  ? theme.colorScheme.textPlaceholder
+                                  : (hasValue ? theme.colorScheme.textPrimary : theme.colorScheme.textTertiary),
+                              height: 1.25,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            child: hasValue
+                                ? (widget.itemBuilder != null ? widget.itemBuilder!(widget.value as T) : Text('${widget.value}'))
+                                : Text(widget.placeholder ?? ''),
+                          ),
+                        ),
+                        Icon(PrimeIcons.chevronDown, size: metrics.icon, color: theme.colorScheme.textTertiary),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -488,16 +490,18 @@ class _DropdownItemState<T> extends State<_DropdownItem<T>> {
         child: GestureDetector(
           onTap: widget.disabled ? null : widget.onTap,
           behavior: HitTestBehavior.opaque,
-          child: Container(
-            height: metrics.item,
-            padding: EdgeInsets.symmetric(horizontal: metrics.padding),
-            color: bg,
-            alignment: Alignment.centerLeft,
-            child: DefaultTextStyle(
-              style: textStyle.copyWith(color: fg, height: 1.25),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              child: widget.itemBuilder != null ? widget.itemBuilder!(widget.item) : Text('${widget.item}'),
+          child: SelectionContainer.disabled(
+            child: Container(
+              height: metrics.item,
+              padding: EdgeInsets.symmetric(horizontal: metrics.padding),
+              color: bg,
+              alignment: Alignment.centerLeft,
+              child: DefaultTextStyle(
+                style: textStyle.copyWith(color: fg, height: 1.25),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                child: widget.itemBuilder != null ? widget.itemBuilder!(widget.item) : Text('${widget.item}'),
+              ),
             ),
           ),
         ),
@@ -646,28 +650,33 @@ class _MultiDropdownState<T> extends State<MultiDropdown<T>> {
             behavior: HitTestBehavior.opaque,
             child: MouseRegion(
               cursor: widget.disabled ? SystemMouseCursors.forbidden : SystemMouseCursors.click,
-              child: Container(
-                key: _triggerKey,
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceBase,
-                  borderRadius: BorderRadius.circular(theme.cornerRadius),
-                  border: Border.all(color: isOpen ? theme.colorScheme.inputFocus : theme.colorScheme.borderSubtle, width: isOpen ? 2 : 1),
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: DefaultTextStyle(
-                        style: theme.textTheme.bodyDefault.copyWith(
-                          color: hasValue ? theme.colorScheme.textPrimary : theme.colorScheme.textTertiary,
-                          height: 1.25,
-                        ),
-                        child: _triggerContent(theme),
-                      ),
+              child: SelectionContainer.disabled(
+                child: Container(
+                  key: _triggerKey,
+                  height: 44,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.surfaceBase,
+                    borderRadius: BorderRadius.circular(theme.cornerRadius),
+                    border: Border.all(
+                      color: isOpen ? theme.colorScheme.inputFocus : theme.colorScheme.borderSubtle,
+                      width: isOpen ? 2 : 1,
                     ),
-                    Icon(PrimeIcons.chevronDown, size: 20, color: theme.colorScheme.textTertiary),
-                  ],
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: DefaultTextStyle(
+                          style: theme.textTheme.bodyDefault.copyWith(
+                            color: hasValue ? theme.colorScheme.textPrimary : theme.colorScheme.textTertiary,
+                            height: 1.25,
+                          ),
+                          child: _triggerContent(theme),
+                        ),
+                      ),
+                      Icon(PrimeIcons.chevronDown, size: 20, color: theme.colorScheme.textTertiary),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -813,32 +822,34 @@ class _MultiDropdownItemState<T> extends State<_MultiDropdownItem<T>> {
       child: GestureDetector(
         onTap: widget.onTap,
         behavior: HitTestBehavior.opaque,
-        child: Container(
-          height: _MultiDropdownOverlayState._itemHeight,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          color: bg,
-          child: Row(
-            children: [
-              SizedBox(
-                width: 20,
-                height: 20,
-                child: widget.isSelected
-                    ? Icon(PrimeIcons.checkboxMarked, size: 20, color: colors.actionPrimaryBg)
-                    : DecoratedBox(
-                        decoration: BoxDecoration(
-                          border: Border.all(color: colors.borderSubtle),
-                          borderRadius: BorderRadius.circular(4),
+        child: SelectionContainer.disabled(
+          child: Container(
+            height: _MultiDropdownOverlayState._itemHeight,
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            color: bg,
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: widget.isSelected
+                      ? Icon(PrimeIcons.checkboxMarked, size: 20, color: colors.actionPrimaryBg)
+                      : DecoratedBox(
+                          decoration: BoxDecoration(
+                            border: Border.all(color: colors.borderSubtle),
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
-                      ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: DefaultTextStyle(
-                  style: theme.textTheme.bodyDefault.copyWith(color: fg, height: 1.25),
-                  child: widget.itemBuilder != null ? widget.itemBuilder!(widget.item) : Text('${widget.item}'),
                 ),
-              ),
-            ],
+                const SizedBox(width: 12),
+                Expanded(
+                  child: DefaultTextStyle(
+                    style: theme.textTheme.bodyDefault.copyWith(color: fg, height: 1.25),
+                    child: widget.itemBuilder != null ? widget.itemBuilder!(widget.item) : Text('${widget.item}'),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

@@ -85,7 +85,11 @@ class _ExpandableState extends State<Expandable> with SingleTickerProviderStateM
           expanded: _open,
           child: MouseRegion(
             cursor: SystemMouseCursors.click,
-            child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _toggle, child: widget.triggerBuilder(context, _open)),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: _toggle,
+              child: SelectionContainer.disabled(child: widget.triggerBuilder(context, _open)),
+            ),
           ),
         ),
         SizeTransition(sizeFactor: _size, alignment: Alignment.topCenter, child: widget.content),

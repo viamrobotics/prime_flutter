@@ -1611,12 +1611,14 @@ class _CodeEditorState extends State<CodeEditor> {
     Widget collapsed(({int id, int count}) run) => GestureDetector(
       behavior: HitTestBehavior.opaque,
       onTap: () => setState(() => _expandedRuns.add(run.id)),
-      child: MouseRegion(
-        cursor: SystemMouseCursors.click,
-        child: Container(
-          color: c.surfaceHighlight,
-          padding: const EdgeInsets.symmetric(horizontal: _padding, vertical: 4),
-          child: Text('${run.count} unchanged lines', style: style.copyWith(color: c.textSecondary)),
+      child: SelectionContainer.disabled(
+        child: MouseRegion(
+          cursor: SystemMouseCursors.click,
+          child: Container(
+            color: c.surfaceHighlight,
+            padding: const EdgeInsets.symmetric(horizontal: _padding, vertical: 4),
+            child: Text('${run.count} unchanged lines', style: style.copyWith(color: c.textSecondary)),
+          ),
         ),
       ),
     );

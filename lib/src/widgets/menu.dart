@@ -190,7 +190,9 @@ class _MenuState extends State<Menu> {
         label: widget.label,
         child: MouseRegion(
           cursor: widget.disabled ? SystemMouseCursors.forbidden : SystemMouseCursors.click,
-          child: TapListener(onTap: widget.disabled ? null : () => _setOpen(!_isOpen), child: widget.trigger),
+          child: SelectionContainer.disabled(
+            child: TapListener(onTap: widget.disabled ? null : () => _setOpen(!_isOpen), child: widget.trigger),
+          ),
         ),
       ),
     );

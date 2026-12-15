@@ -334,7 +334,7 @@ class _ListItemState extends State<ListItem> {
               },
               excludeFromSemantics: isolates,
               behavior: HitTestBehavior.opaque,
-              child: content,
+              child: SelectionContainer.disabled(child: content),
             ),
           ),
         );

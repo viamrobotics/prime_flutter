@@ -105,6 +105,7 @@ class Pill extends StatelessWidget {
       if (iconTooltip != null) leading = Tooltip(message: iconTooltip, child: leading);
     }
 
+    final label = Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle);
     return MouseRegion(
       cursor: disabled ? SystemMouseCursors.forbidden : MouseCursor.defer,
       child: Container(
@@ -124,7 +125,7 @@ class Pill extends StatelessWidget {
                 onTap: disabled ? null : onTap,
                 child: MouseRegion(
                   cursor: onTap != null && !disabled ? SystemMouseCursors.click : MouseCursor.defer,
-                  child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle),
+                  child: onTap == null ? label : SelectionContainer.disabled(child: label),
                 ),
               ),
             ),

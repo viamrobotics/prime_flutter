@@ -170,7 +170,9 @@ class Radio<T> extends StatelessWidget {
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: isDisabled || isSelected ? null : () => onChanged?.call(option.value),
-              child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: row),
+              child: SelectionContainer.disabled(
+                child: Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: row),
+              ),
             ),
           ),
         ),

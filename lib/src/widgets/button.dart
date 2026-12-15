@@ -319,46 +319,48 @@ class _ButtonState extends State<Button> {
               },
               onTap: _interactive ? (widget.onPressed ?? (holds ? () {} : null)) : null,
               excludeFromSemantics: holds,
-              child: SizedBox(
-                height: height,
-                child: AnimatedContainer(
-                  width: widget.fullWidth ? double.infinity : null,
-                  duration: _isPressed ? _pressInDuration : _pressOutDuration,
-                  curve: Curves.easeInOut,
-                  padding: padding,
-                  decoration: BoxDecoration(
-                    color: colors.backgroundColor,
-                    borderRadius: BorderRadius.circular(cornerRadius),
-                    border: colors.borderColor != null ? Border.all(color: colors.borderColor!, width: 1) : null,
-                  ),
-                  foregroundDecoration: _focusHighlight && !_disabled
-                      ? BoxDecoration(
-                          borderRadius: BorderRadius.circular(cornerRadius),
-                          border: Border.all(color: theme.colorScheme.inputFocus, width: 2),
-                        )
-                      : null,
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (leading != null) ...[
-                        IconTheme(
-                          data: IconThemeData(size: iconSize, color: colors.iconColor),
-                          child: leading,
-                        ),
-                        if (widget.label != null) SizedBox(width: compact ? 4 : 6),
-                      ],
-                      if (widget.label != null)
-                        Flexible(
-                          child: DefaultTextStyle(
-                            style: textStyle.copyWith(color: colors.foregroundColor, height: 1.0),
-                            maxLines: 1,
-                            softWrap: false,
-                            overflow: TextOverflow.ellipsis,
-                            child: widget.label!,
+              child: SelectionContainer.disabled(
+                child: SizedBox(
+                  height: height,
+                  child: AnimatedContainer(
+                    width: widget.fullWidth ? double.infinity : null,
+                    duration: _isPressed ? _pressInDuration : _pressOutDuration,
+                    curve: Curves.easeInOut,
+                    padding: padding,
+                    decoration: BoxDecoration(
+                      color: colors.backgroundColor,
+                      borderRadius: BorderRadius.circular(cornerRadius),
+                      border: colors.borderColor != null ? Border.all(color: colors.borderColor!, width: 1) : null,
+                    ),
+                    foregroundDecoration: _focusHighlight && !_disabled
+                        ? BoxDecoration(
+                            borderRadius: BorderRadius.circular(cornerRadius),
+                            border: Border.all(color: theme.colorScheme.inputFocus, width: 2),
+                          )
+                        : null,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        if (leading != null) ...[
+                          IconTheme(
+                            data: IconThemeData(size: iconSize, color: colors.iconColor),
+                            child: leading,
                           ),
-                        ),
-                    ],
+                          if (widget.label != null) SizedBox(width: compact ? 4 : 6),
+                        ],
+                        if (widget.label != null)
+                          Flexible(
+                            child: DefaultTextStyle(
+                              style: textStyle.copyWith(color: colors.foregroundColor, height: 1.0),
+                              maxLines: 1,
+                              softWrap: false,
+                              overflow: TextOverflow.ellipsis,
+                              child: widget.label!,
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),

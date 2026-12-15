@@ -27,6 +27,10 @@ typedef PressableWidgetBuilder = Widget Function(BuildContext context, bool hove
 /// With [focusable], the region takes keyboard focus, Enter and Space call
 /// [onTap], and a focus ring is drawn while focus came from the keyboard.
 ///
+/// The content is kept out of an enclosing `SelectionArea`: its text is not
+/// selected or copied, and the region's cursor shows over it instead of the
+/// text cursor.
+///
 /// ## Press and hold
 ///
 /// [onPressStart] and [onPressEnd] report how long the region is held, for a
@@ -178,6 +182,8 @@ class _PressableState extends State<Pressable> {
         child: content,
       );
     }
+
+    content = SelectionContainer.disabled(child: content);
 
     final gestures = GestureDetector(
       behavior: HitTestBehavior.opaque,

@@ -53,6 +53,11 @@ class WebDesktopScreen extends StatelessWidget {
           child: IsolatedTrailingList(),
         ),
         ShowcaseSection(title: 'Type scale', description: 'The compact sizes and the monospace body style.', child: TypeScale()),
+        ShowcaseSection(
+          title: 'Controls in selectable text',
+          description: 'Inside a SelectionArea the text is selectable, but control labels are not, and show the pointer.',
+          child: SelectableControls(),
+        ),
       ],
     );
   }
@@ -739,6 +744,70 @@ class TypeScale extends StatelessWidget {
         Text('bodyXSmall, 12px', style: text.bodyXSmall),
         Text('mono, 13px: {"joint_1": 12.5}', style: text.mono),
       ],
+    );
+  }
+}
+
+class SelectableControls extends StatefulWidget {
+  const SelectableControls({super.key});
+
+  @override
+  State<SelectableControls> createState() => _SelectableControlsState();
+}
+
+class _SelectableControlsState extends State<SelectableControls> {
+  int _tab = 0;
+  Set<String> _mode = {'step'};
+  int _row = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PrimeTheme.of(context);
+    return SelectionArea(
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: SizedBox(
+          width: 420,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            spacing: 12,
+            children: [
+              const Text('Pick and place, saved 2 minutes ago. Select this text to copy it.'),
+              Container(
+                color: theme.colorScheme.surfaceOffset,
+                child: TabBar(
+                  selectedIndex: _tab,
+                  onDestinationSelected: (i) => setState(() => _tab = i),
+                  items: const [
+                    Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [Icon(PrimeIcons.codeBraces), Text('Program')]),
+                    Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [Icon(PrimeIcons.robotOutline), Text('Teach')]),
+                    Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [Icon(PrimeIcons.playCircleOutline), Text('Run')]),
+                  ],
+                ),
+              ),
+              Row(
+                spacing: 8,
+                children: [
+                  Button(label: const Text('Save program'), variant: ButtonVariant.primary, onPressed: () {}),
+                  const Button(label: Text('Discard'), disabled: true),
+                ],
+              ),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: SegmentedButton<String>(
+                  segments: const {'step': Text('Step'), 'continuous': Text('Continuous')},
+                  selected: _mode,
+                  onSelectionChanged: (v) => setState(() => _mode = v),
+                ),
+              ),
+              for (final (i, name) in ['Move to home', 'Open gripper'].indexed)
+                ListItem(dense: true, selected: i == _row, title: Text(name), onPressed: () => setState(() => _row = i)),
+              const ListItem(dense: true, title: Text('Read-only row'), subtitle: Text('No onPressed, so its text selects')),
+              const Text('Robot arm xArm6 on part main. Joint limits apply.'),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

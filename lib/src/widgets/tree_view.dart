@@ -423,65 +423,67 @@ class _TreeRowState<T> extends State<_TreeRow<T>> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: state.disabled ? null : widget.onActivate,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 36),
-            decoration: BoxDecoration(
-              color: state.selected ? c.surfaceHighlight : (_hovered && !state.disabled ? c.surfaceHover : null),
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: widget.showFocus ? c.inputFocus : const Color(0x00000000), width: 2),
-            ),
-            child: IntrinsicHeight(
-              child: Row(
-                children: [
-                  for (int level = 1; level < state.depth; level++)
-                    SizedBox(
-                      width: tree.indent,
-                      child: tree.showIndentGuides
-                          ? Align(
-                              alignment: Alignment.center,
-                              child: Container(width: 1, color: c.borderSubtle),
-                            )
-                          : null,
-                    ),
-                  if (state.isBranch)
-                    GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      onTap: state.disabled ? null : widget.onToggle,
-                      child: Semantics(
-                        button: true,
-                        label: state.expanded ? 'Collapse' : 'Expand',
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                          child: AnimatedRotation(
-                            turns: state.expanded ? 0.25 : 0,
-                            duration: const Duration(milliseconds: 150),
-                            child: Icon(PrimeIcons.chevronRight, size: 18, color: state.disabled ? c.iconDisabled : c.iconSecondary),
-                          ),
-                        ),
+          child: SelectionContainer.disabled(
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 36),
+              decoration: BoxDecoration(
+                color: state.selected ? c.surfaceHighlight : (_hovered && !state.disabled ? c.surfaceHover : null),
+                borderRadius: BorderRadius.circular(4),
+                border: Border.all(color: widget.showFocus ? c.inputFocus : const Color(0x00000000), width: 2),
+              ),
+              child: IntrinsicHeight(
+                child: Row(
+                  children: [
+                    for (int level = 1; level < state.depth; level++)
+                      SizedBox(
+                        width: tree.indent,
+                        child: tree.showIndentGuides
+                            ? Align(
+                                alignment: Alignment.center,
+                                child: Container(width: 1, color: c.borderSubtle),
+                              )
+                            : null,
                       ),
-                    )
-                  else
-                    const SizedBox(width: 26),
-                  Expanded(
-                    child: Align(
-                      alignment: Alignment.centerLeft,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 8, top: 4, bottom: 4),
-                        child: IconTheme.merge(
-                          data: IconThemeData(size: 18, color: state.disabled ? c.iconDisabled : c.iconSecondary),
-                          child: DefaultTextStyle(
-                            style: theme.textTheme.bodySmall.copyWith(
-                              height: 1.3,
-                              color: textColor,
-                              fontWeight: state.selected ? FontWeight.w600 : FontWeight.w400,
+                    if (state.isBranch)
+                      GestureDetector(
+                        behavior: HitTestBehavior.opaque,
+                        onTap: state.disabled ? null : widget.onToggle,
+                        child: Semantics(
+                          button: true,
+                          label: state.expanded ? 'Collapse' : 'Expand',
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+                            child: AnimatedRotation(
+                              turns: state.expanded ? 0.25 : 0,
+                              duration: const Duration(milliseconds: 150),
+                              child: Icon(PrimeIcons.chevronRight, size: 18, color: state.disabled ? c.iconDisabled : c.iconSecondary),
                             ),
-                            child: content,
+                          ),
+                        ),
+                      )
+                    else
+                      const SizedBox(width: 26),
+                    Expanded(
+                      child: Align(
+                        alignment: Alignment.centerLeft,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 8, top: 4, bottom: 4),
+                          child: IconTheme.merge(
+                            data: IconThemeData(size: 18, color: state.disabled ? c.iconDisabled : c.iconSecondary),
+                            child: DefaultTextStyle(
+                              style: theme.textTheme.bodySmall.copyWith(
+                                height: 1.3,
+                                color: textColor,
+                                fontWeight: state.selected ? FontWeight.w600 : FontWeight.w400,
+                              ),
+                              child: content,
+                            ),
                           ),
                         ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),

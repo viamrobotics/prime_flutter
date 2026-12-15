@@ -1060,7 +1060,10 @@ void main() {
         host(
           GestureDetector(
             onTap: () => rowTaps++,
-            child: Padding(padding: const EdgeInsets.all(20), child: holdable(log: log, withTap: false)),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: holdable(log: log, withTap: false),
+            ),
           ),
         ),
       );
@@ -1096,7 +1099,9 @@ void main() {
         ),
       );
       Color fill() {
-        final container = tester.widget<AnimatedContainer>(find.descendant(of: find.byType(Button), matching: find.byType(AnimatedContainer)));
+        final container = tester.widget<AnimatedContainer>(
+          find.descendant(of: find.byType(Button), matching: find.byType(AnimatedContainer)),
+        );
         return (container.decoration! as BoxDecoration).color!;
       }
 
@@ -1146,7 +1151,9 @@ void main() {
     testWidgets('a hold Button with no onPressed is a button with a tap action for screen readers', (tester) async {
       final handle = tester.ensureSemantics();
       final log = <String>[];
-      await tester.pumpWidget(host(Button(label: const Text('Jog'), onPressStart: () => log.add('start'), onPressEnd: () => log.add('end'))));
+      await tester.pumpWidget(
+        host(Button(label: const Text('Jog'), onPressStart: () => log.add('start'), onPressEnd: () => log.add('end'))),
+      );
       final node = tester.getSemantics(find.byType(Button));
       expect(node.flagsCollection.isButton, isTrue);
       expect(node.flagsCollection.isEnabled, Tristate.isTrue);
@@ -1159,11 +1166,23 @@ void main() {
 
   group('Card clipping and compact title', () {
     testWidgets('clipBehavior clips inside the border; the default does not clip', (tester) async {
-      await tester.pumpWidget(host(const SizedBox(width: 200, child: Card(padding: EdgeInsets.zero, child: Text('rows')))));
+      await tester.pumpWidget(
+        host(
+          const SizedBox(
+            width: 200,
+            child: Card(padding: EdgeInsets.zero, child: Text('rows')),
+          ),
+        ),
+      );
       expect(find.descendant(of: find.byType(Card), matching: find.byType(ClipRRect)), findsNothing);
 
       await tester.pumpWidget(
-        host(const SizedBox(width: 200, child: Card(padding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: Text('rows')))),
+        host(
+          const SizedBox(
+            width: 200,
+            child: Card(padding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: Text('rows')),
+          ),
+        ),
       );
       final clip = tester.widget<ClipRRect>(find.descendant(of: find.byType(Card), matching: find.byType(ClipRRect)));
       final radius = PrimeTheme.of(tester.element(find.text('rows'))).cornerRadius;
@@ -1174,7 +1193,14 @@ void main() {
     });
 
     testWidgets('compact uses a 13px title', (tester) async {
-      await tester.pumpWidget(host(const SizedBox(width: 200, child: Card(title: Text('Joints'), compact: true, child: Text('Body')))));
+      await tester.pumpWidget(
+        host(
+          const SizedBox(
+            width: 200,
+            child: Card(title: Text('Joints'), compact: true, child: Text('Body')),
+          ),
+        ),
+      );
       expect(DefaultTextStyle.of(tester.element(find.text('Joints'))).style.fontSize, 13);
     });
   });
@@ -1262,7 +1288,9 @@ void main() {
       final ctx = await pumpHost(tester);
       final result = Dialog.show<String>(
         context: ctx,
-        child: const DialogActions<String>(actions: [DialogAction(label: Text('Keep'), value: 'keep')]),
+        child: const DialogActions<String>(
+          actions: [DialogAction(label: Text('Keep'), value: 'keep')],
+        ),
       );
       await tester.pump();
       await tester.tap(find.text('Keep'));
@@ -1458,7 +1486,14 @@ void main() {
     testWidgets('a tappable item takes focus, presses with Enter and Space, and is a button', (tester) async {
       final handle = tester.ensureSemantics();
       var presses = 0;
-      await tester.pumpWidget(host(SizedBox(width: 300, child: ListItem(title: const Text('Step 1'), onPressed: () => presses++))));
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            width: 300,
+            child: ListItem(title: const Text('Step 1'), onPressed: () => presses++),
+          ),
+        ),
+      );
       final node = tester.getSemantics(find.text('Step 1'));
       expect(node.flagsCollection.isButton, isTrue);
       expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
@@ -1472,7 +1507,12 @@ void main() {
     testWidgets('without isolateTrailing, the trailing area is part of the item', (tester) async {
       var presses = 0;
       await tester.pumpWidget(
-        host(SizedBox(width: 300, child: ListItem(title: const Text('Step 1'), trailing: const Text('arm'), onPressed: () => presses++))),
+        host(
+          SizedBox(
+            width: 300,
+            child: ListItem(title: const Text('Step 1'), trailing: const Text('arm'), onPressed: () => presses++),
+          ),
+        ),
       );
       await tester.tap(find.text('arm'));
       expect(presses, 1);
@@ -1557,7 +1597,14 @@ void main() {
 
     testWidgets('SegmentedButton compact is 30px tall with 12px text', (tester) async {
       await tester.pumpWidget(
-        host(SegmentedButton<int>(segments: const {0: Text('Joint'), 1: Text('Cartesian')}, selected: const {0}, compact: true, onSelectionChanged: (_) {})),
+        host(
+          SegmentedButton<int>(
+            segments: const {0: Text('Joint'), 1: Text('Cartesian')},
+            selected: const {0},
+            compact: true,
+            onSelectionChanged: (_) {},
+          ),
+        ),
       );
       expect(tester.getSize(find.byType(SegmentedButton<int>)).height, 30);
       expect(DefaultTextStyle.of(tester.element(find.text('Joint'))).style.fontSize, 12);
@@ -1595,7 +1642,12 @@ void main() {
     testWidgets('a tab label is a text node of its own inside the tab', (tester) async {
       final handle = tester.ensureSemantics();
       await tester.pumpWidget(
-        host(SizedBox(width: 400, child: TabBar(items: const [Text('Teach'), Text('Run')], selectedIndex: 0, onDestinationSelected: (_) {}))),
+        host(
+          SizedBox(
+            width: 400,
+            child: TabBar(items: const [Text('Teach'), Text('Run')], selectedIndex: 0, onDestinationSelected: (_) {}),
+          ),
+        ),
       );
       final label = tester.getSemantics(find.text('Teach'));
       expect(label.label, 'Teach');
@@ -1624,6 +1676,111 @@ void main() {
         ),
       );
       expect(find.byWidgetPredicate((w) => w is Tooltip && w.message == "Can't reorder while running"), findsOneWidget);
+    });
+  });
+
+  group('controls under a SelectionArea', () {
+    Widget selectable({bool disabled = false, ValueChanged<SelectedContent?>? onSelectionChanged}) {
+      return PrimeApp(
+        home: Scaffold(
+          body: SelectionArea(
+            onSelectionChanged: onSelectionChanged,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Before text'),
+                  Button(label: const Text('Save'), disabled: disabled, onPressed: () {}),
+                  SizedBox(
+                    width: 500,
+                    child: TabBar(items: const [Text('Program'), Text('Teach')], selectedIndex: 0, onDestinationSelected: (_) {}),
+                  ),
+                  SegmentedButton<String>(
+                    segments: const {'a': Text('Alpha'), 'b': Text('Beta')},
+                    selected: const {'a'},
+                    disabledSegments: disabled ? const {'a', 'b'} : const {},
+                    onSelectionChanged: (_) {},
+                  ),
+                  SizedBox(
+                    width: 400,
+                    child: ListItem(title: const Text('Tappable item'), onPressed: () {}),
+                  ),
+                  const SizedBox(width: 400, child: ListItem(title: Text('Static item'))),
+                  Checkbox(checked: false, disabled: disabled, label: const Text('Check me'), onChanged: (_) {}),
+                  SizedBox(
+                    width: 300,
+                    child: Dropdown<String>(value: 'Linear', items: const ['Linear', 'Arc'], disabled: disabled, onChanged: (_) {}),
+                  ),
+                  const Text('After text'),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Future<MouseCursor?> cursorOver(WidgetTester tester, Finder finder) async {
+      final gesture = await tester.createGesture(kind: PointerDeviceKind.mouse, pointer: 1);
+      await gesture.addPointer(location: tester.getCenter(finder));
+      await tester.pump();
+      final cursor = RendererBinding.instance.mouseTracker.debugDeviceActiveCursor(1);
+      await gesture.removePointer();
+      await tester.pump();
+      return cursor;
+    }
+
+    const controlLabels = ['Save', 'Program', 'Teach', 'Alpha', 'Beta', 'Tappable item', 'Check me', 'Linear'];
+
+    setUp(() {
+      final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
+      view.physicalSize = const Size(800, 1000);
+      view.devicePixelRatio = 1;
+    });
+
+    tearDown(() {
+      final view = TestWidgetsFlutterBinding.instance.platformDispatcher.views.first;
+      view.resetPhysicalSize();
+      view.resetDevicePixelRatio();
+    });
+
+    testWidgets('a drag across the controls selects only the plain text', (tester) async {
+      SelectedContent? content;
+      await tester.pumpWidget(selectable(onSelectionChanged: (value) => content = value));
+
+      final gesture = await tester.startGesture(tester.getTopLeft(find.text('Before text')), kind: PointerDeviceKind.mouse);
+      addTearDown(gesture.removePointer);
+      await tester.pump();
+      await gesture.moveTo(tester.getBottomRight(find.text('After text')));
+      await tester.pump();
+      await gesture.up();
+      await tester.pumpAndSettle();
+
+      final text = content?.plainText ?? '';
+      expect(text, contains('Before text'));
+      expect(text, contains('Static item'));
+      expect(text, contains('After text'));
+      for (final label in controlLabels) {
+        expect(text, isNot(contains(label)), reason: '"$label" is a control label');
+      }
+    });
+
+    testWidgets('the pointer over a control label is the click cursor, and plain text keeps the text cursor', (tester) async {
+      await tester.pumpWidget(selectable());
+      for (final label in controlLabels) {
+        expect(await cursorOver(tester, find.text(label)), SystemMouseCursors.click, reason: label);
+      }
+      expect(await cursorOver(tester, find.text('Before text')), SystemMouseCursors.text);
+      expect(await cursorOver(tester, find.text('Static item')), SystemMouseCursors.text);
+    });
+
+    testWidgets('the pointer over a disabled control label is the forbidden cursor', (tester) async {
+      await tester.pumpWidget(selectable(disabled: true));
+      for (final label in ['Save', 'Alpha', 'Beta', 'Check me', 'Linear']) {
+        expect(await cursorOver(tester, find.text(label)), SystemMouseCursors.forbidden, reason: label);
+      }
     });
   });
 }
