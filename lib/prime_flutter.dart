@@ -7,6 +7,8 @@ export 'src/theme/prime_theme.dart';
 export 'src/theme/prime_theme_data.dart';
 export 'src/theme/prime_theme_mode.dart';
 export 'src/theme/prime_typography.dart';
+// Web
+export 'src/web/prime_web.dart';
 // Widgets
 export 'src/widgets/app_bar.dart';
 export 'src/widgets/avatar.dart';
@@ -59,6 +61,7 @@ export 'src/widgets/radio.dart';
 export 'src/widgets/raw_input.dart';
 export 'src/widgets/relative_time_picker.dart';
 export 'src/widgets/scroll_behavior.dart';
+export 'src/widgets/scrollbar.dart';
 export 'src/widgets/searchable_select.dart';
 export 'src/widgets/segmented_button.dart';
 export 'src/widgets/site_banner.dart';

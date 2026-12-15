@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:prime_flutter/prime_flutter.dart';
+import 'package:prime_flutter/src/widgets/internal/focus_ring.dart';
 
 Widget host(Widget child) {
   return PrimeApp(
@@ -33,6 +34,18 @@ int fullScreenSemanticsNodes(WidgetTester tester) {
 
   visit(root);
   return count;
+}
+
+/// The visible focus ring painted under [of].
+Finder focusRing(Finder of) =>
+    find.descendant(of: of, matching: find.byWidgetPredicate((w) => w is CustomPaint && w.foregroundPainter is FocusRingPainter));
+
+/// The global rect of the ring's outer edge, from the single ring under [of].
+Rect focusRingRect(WidgetTester tester, Finder of) {
+  final finder = focusRing(of);
+  final painter = tester.widget<CustomPaint>(finder).foregroundPainter! as FocusRingPainter;
+  final box = tester.renderObject<RenderBox>(finder);
+  return painter.ringRect(box.size).shift(box.localToGlobal(Offset.zero));
 }
 
 Future<void> pressKey(WidgetTester tester, LogicalKeyboardKey key) async {
@@ -112,11 +125,7 @@ void main() {
       expect(taps, 2);
 
       // A focus ring is painted once focus came from the keyboard.
-      final ring = find.descendant(
-        of: find.byType(Pressable),
-        matching: find.byWidgetPredicate((w) => w is DecoratedBox && w.position == DecorationPosition.foreground),
-      );
-      expect(ring, findsOneWidget);
+      expect(focusRing(find.byType(Pressable)), findsOneWidget);
 
       final handle = tester.ensureSemantics();
       await tester.pump();
@@ -1780,6 +1789,145 @@ void main() {
       await tester.pumpWidget(selectable(disabled: true));
       for (final label in ['Save', 'Alpha', 'Beta', 'Check me', 'Linear']) {
         expect(await cursorOver(tester, find.text(label)), SystemMouseCursors.forbidden, reason: label);
+      }
+    });
+  });
+
+  group('focus ring clears the content', () {
+    /// Fails unless [content] lies inside the ring's inner edge with at least [margin] to spare on every side.
+    void expectClear(Rect ring, Rect content, String reason, {double margin = 2}) {
+      final inner = ring.deflate(FocusRing.width + margin);
+      expect(
+        inner.left <= content.left && inner.top <= content.top && inner.right >= content.right && inner.bottom >= content.bottom,
+        isTrue,
+        reason: '$reason: ring $ring, content $content',
+      );
+    }
+
+    Future<void> focusFirst(WidgetTester tester) => pressKey(tester, LogicalKeyboardKey.tab);
+
+    Widget tabs({double height = 44, TextStyle? labelStyle}) => SizedBox(
+      width: 600,
+      child: TabBar(
+        height: height,
+        labelStyle: labelStyle,
+        selectedIndex: 0,
+        onDestinationSelected: (_) {},
+        items: const [
+          Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [Icon(PrimeIcons.robotOutline), Text('Teach')]),
+          Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [Icon(PrimeIcons.playCircleOutline), Text('Run')]),
+        ],
+      ),
+    );
+
+    for (final compact in [false, true]) {
+      testWidgets('on a TabBar tab ${compact ? 'at height 36 with 13px labels' : 'at the default size'}', (tester) async {
+        await tester.pumpWidget(
+          host(
+            Builder(
+              builder: (context) => tabs(
+                height: compact ? 36 : 44,
+                labelStyle: compact ? PrimeTheme.of(context).textTheme.bodyCompact.copyWith(fontWeight: FontWeight.w500) : null,
+              ),
+            ),
+          ),
+        );
+        final bar = tester.getRect(find.byType(TabBar));
+        for (final (label, icon) in [('Teach', PrimeIcons.robotOutline), ('Run', PrimeIcons.playCircleOutline)]) {
+          await pressKey(tester, LogicalKeyboardKey.tab);
+          final tab = find.ancestor(of: find.text(label), matching: find.byType(Pressable));
+          final ring = focusRingRect(tester, tab);
+          expectClear(ring, tester.getRect(find.text(label)), label);
+          expectClear(ring, tester.getRect(find.byIcon(icon)), '$label icon');
+          // Inside the bar and its scroll view's clip, so no edge is cut off.
+          expect(ring.top >= bar.top && ring.bottom <= bar.bottom && ring.left >= bar.left, isTrue, reason: '$label ring $ring in $bar');
+          expect(focusRing(find.byType(TabBar)), findsOneWidget);
+        }
+      });
+    }
+
+    testWidgets('on Buttons at both sizes, and with no padding', (tester) async {
+      for (final (size, padding) in [
+        (ButtonSize.medium, null),
+        (ButtonSize.compact, null),
+        (ButtonSize.medium, EdgeInsets.zero),
+        (ButtonSize.compact, const EdgeInsets.symmetric(horizontal: 1)),
+      ]) {
+        await tester.pumpWidget(
+          host(
+            Button(
+              key: UniqueKey(),
+              icon: const Icon(PrimeIcons.plus),
+              label: const Text('Run'),
+              size: size,
+              padding: padding,
+              onPressed: () {},
+            ),
+          ),
+        );
+        await focusFirst(tester);
+        final ring = focusRingRect(tester, find.byType(Button));
+        expectClear(ring, tester.getRect(find.text('Run')), '$size $padding label');
+        expectClear(ring, tester.getRect(find.byIcon(PrimeIcons.plus)), '$size $padding icon');
+      }
+    });
+
+    testWidgets('keeps the default Button ring on the button face', (tester) async {
+      await tester.pumpWidget(host(Button(label: const Text('Run'), onPressed: () {})));
+      await focusFirst(tester);
+      expect(focusRingRect(tester, find.byType(Button)), tester.getRect(find.byType(Button)));
+    });
+
+    testWidgets('on IconButtons, segments, list items and a card', (tester) async {
+      Future<void> check(Widget widget, Finder control, List<Finder> content) async {
+        await tester.pumpWidget(host(KeyedSubtree(key: UniqueKey(), child: widget)));
+        await focusFirst(tester);
+        final ring = focusRingRect(tester, control);
+        for (final item in content) {
+          expectClear(ring, tester.getRect(item), item.describeMatch(Plurality.one));
+        }
+      }
+
+      for (final size in IconButtonSize.values) {
+        await check(
+          IconButton(icon: const Icon(PrimeIcons.plus), size: size, onPressed: () {}),
+          find.byType(IconButton),
+          [find.byIcon(PrimeIcons.plus)],
+        );
+      }
+      for (final compact in [false, true]) {
+        await check(
+          SegmentedButton<int>(segments: const {1: Text('Joint'), 2: Text('Tool')}, selected: const {1}, compact: compact, onSelectionChanged: (_) {}),
+          find.ancestor(of: find.text('Joint'), matching: find.byType(Pressable)),
+          [find.text('Joint')],
+        );
+        await check(
+          SizedBox(width: 300, child: ListItem(dense: compact, title: const Text('Move to pick'), onPressed: () {})),
+          find.byType(ListItem),
+          [find.text('Move to pick')],
+        );
+      }
+      await check(
+        Card(title: const Text('Joints'), onTap: () {}, child: const Text('Body')),
+        find.byType(Card),
+        [find.text('Joints'), find.text('Body')],
+      );
+    });
+
+    testWidgets('outside the Switch track, clear of the knob', (tester) async {
+      await tester.pumpWidget(host(Switch(value: false, onChanged: (_) {})));
+      await focusFirst(tester);
+      final ring = focusRingRect(tester, find.byType(Switch));
+      final track = tester.getRect(focusRing(find.byType(Switch)));
+      expectClear(ring, track, 'track', margin: 0);
+    });
+
+    testWidgets('around the toast close icon', (tester) async {
+      for (final compact in [false, true]) {
+        await tester.pumpWidget(host(Toast(key: UniqueKey(), message: 'Saved', compact: compact, onClose: () {})));
+        await focusFirst(tester);
+        final ring = focusRingRect(tester, find.byType(Toast));
+        expectClear(ring, tester.getRect(find.byIcon(PrimeIcons.close)), 'compact: $compact');
       }
     });
   });

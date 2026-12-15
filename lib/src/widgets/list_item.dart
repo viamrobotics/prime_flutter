@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme/prime_theme.dart';
+import 'internal/focus_ring.dart';
 
 enum _ListItemVariant { standard, card }
 
@@ -274,13 +275,11 @@ class _ListItemState extends State<ListItem> {
           );
         }
 
-        if (isInteractive && _focusHighlight) {
-          content = DecoratedBox(
-            position: DecorationPosition.foreground,
-            decoration: BoxDecoration(
-              borderRadius: isCard ? BorderRadius.circular(theme.cornerRadius) : null,
-              border: Border.all(color: theme.colorScheme.inputFocus, width: 2),
-            ),
+        if (isInteractive) {
+          content = FocusRing(
+            visible: _focusHighlight,
+            color: theme.colorScheme.inputFocus,
+            radius: isCard ? theme.cornerRadius : 0,
             child: content,
           );
         }

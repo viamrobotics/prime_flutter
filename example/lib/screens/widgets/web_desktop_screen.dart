@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/widgets.dart';
 import 'package:prime_flutter/prime_flutter.dart';
 
@@ -55,8 +56,21 @@ class WebDesktopScreen extends StatelessWidget {
         ShowcaseSection(title: 'Type scale', description: 'The compact sizes and the monospace body style.', child: TypeScale()),
         ShowcaseSection(
           title: 'Controls in selectable text',
-          description: 'Inside a SelectionArea the text is selectable, but control labels are not, and show the pointer.',
+          description:
+              'Inside a SelectionArea the text is selectable, but control labels are not, and show the pointer. '
+              'On the web with semantics on, PrimeWeb.disableNativeSelectionOfControlLabels() also keeps them out of the browser\'s selection.',
           child: SelectableControls(),
+        ),
+        ShowcaseSection(
+          title: 'Focus rings',
+          description: 'Press Tab to reach the tabs. The ring wraps each tab\'s icon and label without touching them, at both bar sizes.',
+          child: FocusRingStates(),
+        ),
+        ShowcaseSection(
+          title: 'Scrollbar',
+          description:
+              'A thumb that stays visible while the list overflows, a visible track, and a horizontal scrollbar. Hover or drag the thumb.',
+          child: ScrollbarStates(),
         ),
       ],
     );
@@ -759,6 +773,7 @@ class _SelectableControlsState extends State<SelectableControls> {
   int _tab = 0;
   Set<String> _mode = {'step'};
   int _row = 0;
+  bool _nativeSelectionOff = false;
 
   @override
   Widget build(BuildContext context) {
@@ -804,10 +819,199 @@ class _SelectableControlsState extends State<SelectableControls> {
                 ListItem(dense: true, selected: i == _row, title: Text(name), onPressed: () => setState(() => _row = i)),
               const ListItem(dense: true, title: Text('Read-only row'), subtitle: Text('No onPressed, so its text selects')),
               const Text('Robot arm xArm6 on part main. Joint limits apply.'),
+              Row(
+                spacing: 12,
+                children: [
+                  Button(
+                    label: const Text('Keep labels out of browser selection'),
+                    size: ButtonSize.compact,
+                    disabled: !kIsWeb || _nativeSelectionOff,
+                    onPressed: () => setState(() => _nativeSelectionOff = PrimeWeb.disableNativeSelectionOfControlLabels()),
+                  ),
+                  Flexible(
+                    child: Text(
+                      !kIsWeb
+                          ? 'Web only.'
+                          : _nativeSelectionOff
+                          ? 'On: a drag no longer selects control labels.'
+                          : 'Off: with semantics on, a drag selects labels.',
+                      style: theme.textTheme.bodyXSmall.copyWith(color: theme.colorScheme.textSecondary),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+}
+
+class FocusRingStates extends StatefulWidget {
+  const FocusRingStates({super.key});
+
+  @override
+  State<FocusRingStates> createState() => _FocusRingStatesState();
+}
+
+class _FocusRingStatesState extends State<FocusRingStates> {
+  int _tab = 0;
+  int _compactTab = 1;
+  bool _on = true;
+
+  static const _items = [
+    Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [Icon(PrimeIcons.robotOutline), Text('Teach')]),
+    Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [Icon(PrimeIcons.codeBraces), Text('Program')]),
+    Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [Icon(PrimeIcons.playCircleOutline), Text('Run')]),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PrimeTheme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        Container(
+          width: 420,
+          color: theme.colorScheme.surfaceOffset,
+          child: TabBar(selectedIndex: _tab, onDestinationSelected: (i) => setState(() => _tab = i), items: _items),
+        ),
+        Container(
+          width: 420,
+          color: theme.colorScheme.surfaceBase,
+          child: TabBar(
+            height: 36,
+            alignment: TabBarAlignment.center,
+            fadeColor: theme.colorScheme.surfaceBase,
+            labelStyle: theme.textTheme.bodyCompact.copyWith(fontWeight: FontWeight.w500),
+            selectedIndex: _compactTab,
+            onDestinationSelected: (i) => setState(() => _compactTab = i),
+            items: _items,
+          ),
+        ),
+        Row(
+          spacing: 12,
+          children: [
+            Button(label: const Text('Run'), size: ButtonSize.compact, onPressed: () {}),
+            IconButton(icon: const Icon(PrimeIcons.playCircleOutline), label: 'Run', size: IconButtonSize.compact, onPressed: () {}),
+            Switch(value: _on, semanticLabel: 'Freedrive', onChanged: (value) => setState(() => _on = value)),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class ScrollbarStates extends StatefulWidget {
+  const ScrollbarStates({super.key});
+
+  @override
+  State<ScrollbarStates> createState() => _ScrollbarStatesState();
+}
+
+class _ScrollbarStatesState extends State<ScrollbarStates> {
+  final _steps = ScrollController();
+  final _log = ScrollController();
+  final _joints = ScrollController();
+
+  @override
+  void dispose() {
+    _steps.dispose();
+    _log.dispose();
+    _joints.dispose();
+    super.dispose();
+  }
+
+  Widget _box(BuildContext context, Widget child, {double width = 200, double height = 160}) {
+    final colors = PrimeTheme.of(context).colorScheme;
+    return Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: colors.surfaceBase,
+        border: Border.all(color: colors.borderSubtle),
+        borderRadius: BorderRadius.circular(PrimeTheme.of(context).cornerRadius),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: child,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = PrimeTheme.of(context).textTheme;
+    return Wrap(
+      spacing: 16,
+      runSpacing: 16,
+      children: [
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            Text('thumbVisibility', style: text.bodyXSmall),
+            _box(
+              context,
+              Scrollbar(
+                controller: _steps,
+                thumbVisibility: true,
+                child: ListView.builder(
+                  controller: _steps,
+                  itemCount: 20,
+                  itemBuilder: (context, i) => ListItem(dense: true, title: Text('Step ${i + 1}')),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            Text('thumbVisibility + trackVisibility', style: text.bodyXSmall),
+            _box(
+              context,
+              Scrollbar(
+                controller: _log,
+                thumbVisibility: true,
+                trackVisibility: true,
+                child: ListView.builder(
+                  controller: _log,
+                  padding: const EdgeInsets.all(8),
+                  itemCount: 40,
+                  itemBuilder: (context, i) => Text('12:00:${i.toString().padLeft(2, '0')} joint_$i ok', style: text.mono),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          spacing: 6,
+          children: [
+            Text('Horizontal', style: text.bodyXSmall),
+            _box(
+              context,
+              Scrollbar(
+                controller: _joints,
+                thumbVisibility: true,
+                child: SingleChildScrollView(
+                  controller: _joints,
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.fromLTRB(8, 8, 8, 16),
+                  child: Row(
+                    spacing: 8,
+                    children: [for (var i = 1; i <= 8; i++) Badge(variant: BadgeVariant.info, child: Text('J$i 12.5°'))],
+                  ),
+                ),
+              ),
+              width: 416,
+              height: 56,
+            ),
+          ],
+        ),
+      ],
     );
   }
 }

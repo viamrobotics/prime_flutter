@@ -74,6 +74,10 @@ class TabBar extends StatelessWidget implements PreferredSizeWidget {
     this.fadeColor,
   });
 
+  /// How far the focus ring reaches past each side of a tab's content.
+  /// Less than half the gap between tabs and the bar's edge padding.
+  static const double _focusRingSideGap = 8;
+
   @override
   Size get preferredSize => Size.fromHeight(height);
 
@@ -94,6 +98,9 @@ class TabBar extends StatelessWidget implements PreferredSizeWidget {
       builder: (context, theme) {
         final baseStyle = labelStyle ?? theme.textTheme.label.copyWith(fontWeight: FontWeight.w400, letterSpacing: 1.0);
         final fade = fadeColor ?? theme.colorScheme.surfaceOffset;
+        // The ring wraps the label with room to spare: wider than the tab, and
+        // shorter than the bar so it clears the selected underline.
+        final ringOutset = EdgeInsets.symmetric(horizontal: _focusRingSideGap, vertical: -((height - 28) / 2).clamp(0.0, 8.0));
 
         final tabs = <Widget>[
           for (var index = 0; index < items.length; index++)
@@ -107,6 +114,7 @@ class TabBar extends StatelessWidget implements PreferredSizeWidget {
                   selected: index == selectedIndex,
                   focusable: true,
                   focusRingRadius: theme.cornerRadius / 2,
+                  focusRingOutset: ringOutset,
                   builder: (context, hovered, pressed) {
                     final isSelected = index == selectedIndex;
                     final color = isSelected ? theme.colorScheme.textPrimary : theme.colorScheme.textTertiary;

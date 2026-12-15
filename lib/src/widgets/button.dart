@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/prime_color_scheme.dart';
 import '../theme/prime_theme.dart';
+import 'internal/focus_ring.dart';
 import 'internal/press_hold.dart';
 import 'progress.dart';
 
@@ -273,6 +274,13 @@ class _ButtonState extends State<Button> {
     if (mounted && press == _pressCount && !_isHeld) setState(() => _isPressed = false);
   }
 
+  /// Keeps a gap between the focus ring and the label when a custom [Button.padding] leaves less room than the ring needs.
+  static EdgeInsets _focusRingOutset(EdgeInsets padding) {
+    const clearance = FocusRing.width + 2;
+    double side(double inset) => inset >= clearance ? 0 : clearance - inset;
+    return EdgeInsets.only(left: side(padding.left), right: side(padding.right));
+  }
+
   @override
   Widget build(BuildContext context) {
     return PrimeTheme.consumer(
@@ -322,44 +330,44 @@ class _ButtonState extends State<Button> {
               child: SelectionContainer.disabled(
                 child: SizedBox(
                   height: height,
-                  child: AnimatedContainer(
-                    width: widget.fullWidth ? double.infinity : null,
-                    duration: _isPressed ? _pressInDuration : _pressOutDuration,
-                    curve: Curves.easeInOut,
-                    padding: padding,
-                    decoration: BoxDecoration(
-                      color: colors.backgroundColor,
-                      borderRadius: BorderRadius.circular(cornerRadius),
-                      border: colors.borderColor != null ? Border.all(color: colors.borderColor!, width: 1) : null,
-                    ),
-                    foregroundDecoration: _focusHighlight && !_disabled
-                        ? BoxDecoration(
-                            borderRadius: BorderRadius.circular(cornerRadius),
-                            border: Border.all(color: theme.colorScheme.inputFocus, width: 2),
-                          )
-                        : null,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (leading != null) ...[
-                          IconTheme(
-                            data: IconThemeData(size: iconSize, color: colors.iconColor),
-                            child: leading,
-                          ),
-                          if (widget.label != null) SizedBox(width: compact ? 4 : 6),
-                        ],
-                        if (widget.label != null)
-                          Flexible(
-                            child: DefaultTextStyle(
-                              style: textStyle.copyWith(color: colors.foregroundColor, height: 1.0),
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.ellipsis,
-                              child: widget.label!,
+                  child: FocusRing(
+                    visible: _focusHighlight && !_disabled,
+                    color: theme.colorScheme.inputFocus,
+                    radius: cornerRadius,
+                    outset: _focusRingOutset(padding.resolve(Directionality.of(context))),
+                    child: AnimatedContainer(
+                      width: widget.fullWidth ? double.infinity : null,
+                      duration: _isPressed ? _pressInDuration : _pressOutDuration,
+                      curve: Curves.easeInOut,
+                      padding: padding,
+                      decoration: BoxDecoration(
+                        color: colors.backgroundColor,
+                        borderRadius: BorderRadius.circular(cornerRadius),
+                        border: colors.borderColor != null ? Border.all(color: colors.borderColor!, width: 1) : null,
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          if (leading != null) ...[
+                            IconTheme(
+                              data: IconThemeData(size: iconSize, color: colors.iconColor),
+                              child: leading,
                             ),
-                          ),
-                      ],
+                            if (widget.label != null) SizedBox(width: compact ? 4 : 6),
+                          ],
+                          if (widget.label != null)
+                            Flexible(
+                              child: DefaultTextStyle(
+                                style: textStyle.copyWith(color: colors.foregroundColor, height: 1.0),
+                                maxLines: 1,
+                                softWrap: false,
+                                overflow: TextOverflow.ellipsis,
+                                child: widget.label!,
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ),
                 ),

@@ -41,10 +41,23 @@ Prime Flutter provides a set of polished, reusable widgets that adhere to a cons
 -   **TreeView**: An expandable, selectable tree with keyboard navigation.
 -   **Chart**, **ChartPlot**, **ChartLegend**, **ChartTable**: A time-series line chart with a tooltip, a toggleable legend, and a table view.
 -   **Card**, **DragHandle**, **Pressable**: A bordered surface, the grip for a reorderable list, and the hover, press and keyboard helper behind Prime's buttons.
+-   **Scrollbar**: A thin scrollbar with Prime colors, hover and drag states, and an always-visible thumb.
 
 ### Web and desktop
 
 The controls work with a keyboard and a screen reader: buttons, switches, segments, tabs and dropdowns take focus, show a focus ring when focused from the keyboard, and are pressed with Enter or Space; dialogs keep Tab inside, close on Escape and press their primary action on Enter. Tappable list items are buttons too, and toasts and notifications are announced and can be dismissed from the keyboard. For hold-to-run controls, `Button` and `Pressable` take `onPressStart` and `onPressEnd`. For dense layouts, use `ButtonSize.compact`, `IconButtonSize.compact`, `SegmentedButton.compact`, `Dialog.show(compact: true)`, `Toast.show(compact: true)`, `Dropdown.dense`, `Input.dense`, `ListItem.dense` and the `bodyCompact`, `bodyXSmall` and `mono` text styles.
+
+The focus ring never covers a control's label or icon: a tab's ring is drawn around its content, outside its box, and `Pressable.focusRingOutset` does the same for a tappable widget of your own. `Scrollbar` is a thin Prime scrollbar with an always-visible thumb (`thumbVisibility`), a track (`trackVisibility`), hover and drag states, thumb dragging and track clicks; `PrimeApp` still adds a plain one to vertical scroll views on desktop, and skips it for a view wrapped in a `Scrollbar`.
+
+Inside a `SelectionArea`, the labels of Prime's controls are not selectable. On the web with semantics enabled (for find-in-page), Flutter also puts the labels into the page as text, and the browser's own selection can pick them up on a drag. To stop that, call this once at startup. It adds one stylesheet, scoped to the semantics of Flutter views, and does nothing off the web:
+
+```dart
+void main() {
+  SemanticsBinding.instance.ensureSemantics();
+  PrimeWeb.disableNativeSelectionOfControlLabels();
+  runApp(const MyApp());
+}
+```
 
 ## Getting started
 
@@ -114,6 +127,7 @@ PrimeApp.router(routerConfig: router);
 | `showDialog`, `AlertDialog` | `Dialog.show`, `Modal.show` |
 | `ScaffoldMessenger`, `SnackBar` | `Toast.show`, `Notify.of` |
 | `MaterialScrollBehavior` | `PrimeScrollBehavior` |
+| Material's `Scrollbar`, `RawScrollbar` | `Scrollbar` |
 | `Hero` animations | Work as usual: `PrimeApp` installs a `HeroController` |
 
 ### Localization

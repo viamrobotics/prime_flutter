@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme/prime_theme.dart';
+import 'internal/focus_ring.dart';
 import 'internal/press_hold.dart';
 
 /// Builds a [Pressable]'s content for its current hover and press state.
@@ -94,6 +95,15 @@ class Pressable extends StatefulWidget {
   /// Corner radius of the focus ring. Defaults to the theme's corner radius.
   final double? focusRingRadius;
 
+  /// How far outside the content's box the focus ring's outer edge is drawn.
+  ///
+  /// With the default, [EdgeInsets.zero], the 2px ring is drawn just inside
+  /// the box's edge, which suits content with padding of its own, such as a
+  /// button face. For content with no padding, such as a bare label or icon,
+  /// pass an outset so the ring does not cross it. Negative values draw that
+  /// side inside the box. The ring never changes the layout.
+  final EdgeInsetsGeometry focusRingOutset;
+
   /// The cursor over the region while enabled. Defaults to [SystemMouseCursors.click].
   final MouseCursor? mouseCursor;
 
@@ -111,6 +121,7 @@ class Pressable extends StatefulWidget {
     this.focusNode,
     this.autofocus = false,
     this.focusRingRadius,
+    this.focusRingOutset = EdgeInsets.zero,
     this.mouseCursor,
   });
 
@@ -169,16 +180,13 @@ class _PressableState extends State<Pressable> {
     final holds = _holds;
     Widget content = widget.builder(context, _hovered && !disabled, (_pressed || _held) && !disabled);
 
-    if (widget.focusable && _focusHighlight && !disabled) {
+    if (widget.focusable) {
       final theme = PrimeTheme.of(context);
-      final ring = theme.colorScheme.inputFocus;
-      final radius = widget.focusRingRadius ?? theme.cornerRadius;
-      content = DecoratedBox(
-        position: DecorationPosition.foreground,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius),
-          border: Border.all(color: ring, width: 2),
-        ),
+      content = FocusRing(
+        visible: _focusHighlight && !disabled,
+        color: theme.colorScheme.inputFocus,
+        radius: widget.focusRingRadius ?? theme.cornerRadius,
+        outset: widget.focusRingOutset,
         child: content,
       );
     }

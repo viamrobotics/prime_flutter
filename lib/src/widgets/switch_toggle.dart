@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme/prime_theme.dart';
+import 'internal/focus_ring.dart';
 
 /// A switch toggle widget.
 ///
@@ -125,40 +126,41 @@ class _SwitchState extends State<Switch> {
           child: GestureDetector(
             onTap: isInteractive ? _toggle : null,
             behavior: HitTestBehavior.opaque,
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeInOut,
-              width: 44,
-              height: 24,
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                color: trackColor,
-                borderRadius: BorderRadius.circular(cornerRadius),
-                border: Border.all(color: value ? trackColor : colors.borderSubtle, width: 1),
-              ),
-              foregroundDecoration: _focusHighlight && isInteractive
-                  ? BoxDecoration(
-                      borderRadius: BorderRadius.circular(cornerRadius),
-                      border: Border.all(color: colors.inputFocus, width: 2),
-                    )
-                  : null,
-              child: Stack(
-                children: [
-                  AnimatedAlign(
-                    duration: const Duration(milliseconds: 200),
-                    curve: Curves.easeInOut,
-                    alignment: value ? Alignment.centerRight : Alignment.centerLeft,
-                    child: Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        color: knobColor,
-                        borderRadius: BorderRadius.circular(cornerRadius - 2),
-                        boxShadow: [BoxShadow(color: const Color(0x1F000000), blurRadius: 1, offset: const Offset(0, 1))],
+            // Outside the track, so the ring does not touch the knob.
+            child: FocusRing(
+              visible: _focusHighlight && isInteractive,
+              color: colors.inputFocus,
+              radius: cornerRadius + FocusRing.width,
+              outset: const EdgeInsets.all(FocusRing.width),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOut,
+                width: 44,
+                height: 24,
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  color: trackColor,
+                  borderRadius: BorderRadius.circular(cornerRadius),
+                  border: Border.all(color: value ? trackColor : colors.borderSubtle, width: 1),
+                ),
+                child: Stack(
+                  children: [
+                    AnimatedAlign(
+                      duration: const Duration(milliseconds: 200),
+                      curve: Curves.easeInOut,
+                      alignment: value ? Alignment.centerRight : Alignment.centerLeft,
+                      child: Container(
+                        width: 18,
+                        height: 18,
+                        decoration: BoxDecoration(
+                          color: knobColor,
+                          borderRadius: BorderRadius.circular(cornerRadius - 2),
+                          boxShadow: [BoxShadow(color: const Color(0x1F000000), blurRadius: 1, offset: const Offset(0, 1))],
+                        ),
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
