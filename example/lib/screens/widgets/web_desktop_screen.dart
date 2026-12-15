@@ -27,6 +27,31 @@ class WebDesktopScreen extends StatelessWidget {
         ),
         ShowcaseSection(title: 'Progress, pills and cards', child: SurfaceStates()),
         ShowcaseSection(title: 'Dialog and toast', child: OverlayStates()),
+        ShowcaseSection(
+          title: 'Press and hold',
+          description: 'Buttons that act only while held, with the pointer or with Space or Enter.',
+          child: HoldStates(),
+        ),
+        ShowcaseSection(
+          title: 'Compact controls',
+          description: 'Compact IconButton, SegmentedButton and Card title.',
+          child: CompactStates(),
+        ),
+        ShowcaseSection(
+          title: 'Card clipping',
+          description: 'Rows that paint their own fill stay inside the corners with clipBehavior.',
+          child: CardClipStates(),
+        ),
+        ShowcaseSection(
+          title: 'Tabs on a white header',
+          description: 'height and fadeColor match the bar to the surface it sits on.',
+          child: WhiteHeaderTabs(),
+        ),
+        ShowcaseSection(
+          title: 'List item with its own control',
+          description: 'isolateTrailing keeps the trailing controls out of the row\'s tap, hover and button semantics.',
+          child: IsolatedTrailingList(),
+        ),
         ShowcaseSection(title: 'Type scale', description: 'The compact sizes and the monospace body style.', child: TypeScale()),
       ],
     );
@@ -310,6 +335,11 @@ class OverlayStates extends StatelessWidget {
           label: const Text('Show toast'),
           onPressed: () => Toast.show(context, message: 'Saved. A second toast replaces this one.'),
         ),
+        Button(label: const Text('Open compact dialog'), onPressed: () => showCompactDialog(context)),
+        Button(
+          label: const Text('Show compact toast'),
+          onPressed: () => Toast.show(context, message: 'Renamed to Pick and place.', variant: ToastVariant.success, compact: true),
+        ),
       ],
     );
   }
@@ -345,6 +375,352 @@ Future<String?> showWideDialog(BuildContext context) {
       ],
     ),
   );
+}
+
+/// A compact dialog whose Rename action follows the form: disabled while the
+/// name is empty, loading while it saves, and closing the dialog when done.
+Future<String?> showCompactDialog(BuildContext context) {
+  return Dialog.show<String>(
+    context: context,
+    title: const Text('Rename program'),
+    semanticLabel: 'Rename program',
+    compact: true,
+    showCloseButton: false,
+    child: const CompactRenameForm(),
+  );
+}
+
+class CompactRenameForm extends StatefulWidget {
+  const CompactRenameForm({super.key, this.initialName = ''});
+
+  final String initialName;
+
+  @override
+  State<CompactRenameForm> createState() => _CompactRenameFormState();
+}
+
+class _CompactRenameFormState extends State<CompactRenameForm> {
+  late final TextEditingController _name = TextEditingController(text: widget.initialName);
+  bool _saving = false;
+
+  bool get _valid => _name.text.trim().isNotEmpty;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    setState(() => _saving = true);
+    await Future<void>.delayed(const Duration(milliseconds: 600));
+    if (mounted) Dialog.close(context, _name.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        const Text('Rename stays disabled until the name is filled in.'),
+        Field(
+          state: _valid ? InputState.none : InputState.error,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
+            children: [
+              Input(controller: _name, dense: true, autofocus: true, placeholder: 'Program name', onChanged: (_) => setState(() {})),
+              if (!_valid) const Hint(child: Text('Enter a name.')),
+            ],
+          ),
+        ),
+        DialogActions<String>(
+          actions: [
+            const DialogAction(label: Text('Cancel')),
+            DialogAction(
+              label: const Text('Rename'),
+              variant: ButtonVariant.primary,
+              disabled: !_valid,
+              loading: _saving,
+              onPressed: _save,
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+}
+
+class HoldStates extends StatefulWidget {
+  const HoldStates({super.key});
+
+  @override
+  State<HoldStates> createState() => _HoldStatesState();
+}
+
+class _HoldStatesState extends State<HoldStates> {
+  String? _jogging;
+
+  void _start(String axis) => setState(() => _jogging = axis);
+
+  void _end() => setState(() => _jogging = null);
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final axis in ['+X', '-X'])
+              Button(
+                label: Text('Jog $axis'),
+                size: ButtonSize.compact,
+                icon: Icon(axis.startsWith('+') ? PrimeIcons.plus : PrimeIcons.minus),
+                onPressStart: () => _start(axis),
+                onPressEnd: _end,
+              ),
+            Button(
+              label: const Text('Jog +Z'),
+              size: ButtonSize.compact,
+              icon: const Icon(PrimeIcons.plus),
+              disabled: true,
+              onPressStart: () => _start('+Z'),
+              onPressEnd: _end,
+            ),
+            Button(
+              label: const Text('Hold to run'),
+              variant: ButtonVariant.primary,
+              onPressStart: () => _start('program'),
+              onPressEnd: _end,
+            ),
+          ],
+        ),
+        Text(_jogging == null ? 'Idle' : 'Jogging $_jogging while held', style: PrimeTheme.of(context).textTheme.bodySmall),
+      ],
+    );
+  }
+}
+
+class CompactStates extends StatefulWidget {
+  const CompactStates({super.key});
+
+  @override
+  State<CompactStates> createState() => _CompactStatesState();
+}
+
+class _CompactStatesState extends State<CompactStates> {
+  Set<String> _space = {'joint'};
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 12,
+      children: [
+        Row(
+          spacing: 8,
+          children: [
+            Button(label: const Text('Compact'), size: ButtonSize.compact, onPressed: () {}),
+            IconButton(
+              icon: const Icon(PrimeIcons.refresh),
+              label: 'Refresh',
+              size: IconButtonSize.compact,
+              variant: IconButtonVariant.secondary,
+              onPressed: () {},
+            ),
+            IconButton(
+              icon: const Icon(PrimeIcons.pencilOutline),
+              label: 'Rename',
+              size: IconButtonSize.compact,
+              variant: IconButtonVariant.ghost,
+              onPressed: () {},
+            ),
+            IconButton(
+              icon: const Icon(PrimeIcons.trashCanOutline),
+              label: 'Delete',
+              size: IconButtonSize.compact,
+              variant: IconButtonVariant.danger,
+              onPressed: () {},
+            ),
+            SegmentedButton<String>(
+              compact: true,
+              segments: const {'joint': Text('Joint'), 'cartesian': Text('Cartesian')},
+              selected: _space,
+              onSelectionChanged: (v) => setState(() => _space = v),
+            ),
+          ],
+        ),
+        SizedBox(
+          width: 300,
+          child: Card(
+            compact: true,
+            padding: const EdgeInsets.all(12),
+            title: const Text('Joints'),
+            trailing: IconButton(icon: const Icon(PrimeIcons.refresh), label: 'Refresh', size: IconButtonSize.compact, onPressed: () {}),
+            child: Text('A compact card title is 13px.', style: PrimeTheme.of(context).textTheme.bodyCompact),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class CardClipStates extends StatelessWidget {
+  const CardClipStates({super.key, this.only});
+
+  /// Shows one of the two cards, for screenshots.
+  final Clip? only;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = PrimeTheme.of(context).colorScheme;
+    Widget card(Clip clip) => SizedBox(
+      width: 220,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          Text(
+            clip == Clip.none ? 'clipBehavior: Clip.none' : 'clipBehavior: Clip.antiAlias',
+            style: PrimeTheme.of(context).textTheme.mono,
+          ),
+          Card(
+            padding: EdgeInsets.zero,
+            clipBehavior: clip,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                ListItem(
+                  dense: true,
+                  selected: true,
+                  accentColor: colors.statusInfoDark,
+                  title: const Text('Move to home'),
+                  onPressed: () {},
+                ),
+                ListItem(dense: true, title: const Text('Open gripper'), onPressed: () {}),
+                ListItem(dense: true, selected: true, title: const Text('Move to pick'), onPressed: () {}),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+    if (only != null) return card(only!);
+    return Wrap(spacing: 16, runSpacing: 16, children: [card(Clip.none), card(Clip.antiAlias)]);
+  }
+}
+
+class WhiteHeaderTabs extends StatefulWidget {
+  const WhiteHeaderTabs({super.key, this.configured = true});
+
+  /// Uses the `height` and `fadeColor` options. False shows the defaults.
+  final bool configured;
+
+  @override
+  State<WhiteHeaderTabs> createState() => _WhiteHeaderTabsState();
+}
+
+class _WhiteHeaderTabsState extends State<WhiteHeaderTabs> {
+  int _tab = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = PrimeTheme.of(context);
+    return Container(
+      width: 420,
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceBase,
+        border: Border(bottom: BorderSide(color: theme.colorScheme.borderSubtle)),
+      ),
+      child: TabBar(
+        alignment: TabBarAlignment.center,
+        labelStyle: theme.textTheme.bodyCompact.copyWith(fontWeight: FontWeight.w500),
+        height: widget.configured ? 36 : 44,
+        fadeColor: widget.configured ? theme.colorScheme.surfaceBase : null,
+        selectedIndex: _tab,
+        onDestinationSelected: (i) => setState(() => _tab = i),
+        items: const [
+          Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [Icon(PrimeIcons.cursorMove), Text('Teach')]),
+          Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [Icon(PrimeIcons.formatListBulleted), Text('Program')]),
+          Row(mainAxisSize: MainAxisSize.min, spacing: 6, children: [Icon(PrimeIcons.playCircleOutline), Text('Run')]),
+        ],
+      ),
+    );
+  }
+}
+
+class IsolatedTrailingList extends StatefulWidget {
+  const IsolatedTrailingList({super.key});
+
+  @override
+  State<IsolatedTrailingList> createState() => _IsolatedTrailingListState();
+}
+
+class _IsolatedTrailingListState extends State<IsolatedTrailingList> {
+  int _selected = 0;
+  String _status = 'Tap a row to select it, or hold Go to to move there.';
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = PrimeTheme.of(context).colorScheme;
+    const points = ['Home', 'Above bin', 'Pick'];
+    return SizedBox(
+      width: 380,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        spacing: 8,
+        children: [
+          Card(
+            padding: EdgeInsets.zero,
+            clipBehavior: Clip.antiAlias,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < points.length; i++)
+                  ListItem(
+                    dense: true,
+                    selected: i == _selected,
+                    accentColor: i == _selected ? colors.statusInfoDark : null,
+                    title: Text(points[i]),
+                    onPressed: () => setState(() {
+                      _selected = i;
+                      _status = 'Selected ${points[i]}';
+                    }),
+                    isolateTrailing: true,
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      spacing: 4,
+                      children: [
+                        Button(
+                          label: const Text('Go to'),
+                          size: ButtonSize.compact,
+                          onPressStart: () => setState(() => _status = 'Moving to ${points[i]} while held'),
+                          onPressEnd: () => setState(() => _status = 'Stopped'),
+                        ),
+                        IconButton(
+                          icon: const Icon(PrimeIcons.trashCanOutline),
+                          label: 'Delete ${points[i]}',
+                          size: IconButtonSize.compact,
+                          variant: IconButtonVariant.danger,
+                          onPressed: () => setState(() => _status = 'Delete ${points[i]}'),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Text(_status, style: PrimeTheme.of(context).textTheme.bodySmall),
+        ],
+      ),
+    );
+  }
 }
 
 class TypeScale extends StatelessWidget {

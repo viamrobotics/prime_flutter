@@ -27,43 +27,87 @@ class Notify {
     bool persist,
     VoidCallback? onDismiss,
     Widget? content,
+    FocusScopeNode? focusParent,
   })
   _add;
 
-  const Notify._(this._add);
+  /// The focus scope of the context the sender came from. Notifications join
+  /// it, so their dismiss buttons are in that page's Tab order.
+  final FocusScopeNode? _focusParent;
+
+  const Notify._(this._add, [this._focusParent]);
 
   /// The sender for the [NotificationContainer] above [context].
   static Notify of(BuildContext context) {
-    final scope = context.getInheritedWidgetOfExactType<_NotifyScope>();
-    assert(scope != null, 'No NotificationContainer found in context');
-    return scope!.notify;
+    final notify = maybeOf(context);
+    assert(notify != null, 'No NotificationContainer found in context');
+    return notify!;
   }
 
   /// Like [of], but returns null when there is no [NotificationContainer].
-  static Notify? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<_NotifyScope>()?.notify;
+  static Notify? maybeOf(BuildContext context) {
+    final notify = context.getInheritedWidgetOfExactType<_NotifyScope>()?.notify;
+    if (notify == null) return null;
+    return Notify._(notify._add, FocusScope.of(context, createDependency: false));
+  }
 
   /// Push an info notification.
   ///
   /// Unless [persist] is true it dismisses itself after the container's
   /// duration. [content] renders under [message].
-  NotificationHandle info(String title, {String? message, bool persist = false, VoidCallback? onDismiss, Widget? content}) =>
-      _add(BannerVariant.info, title, message: message, persist: persist, onDismiss: onDismiss, content: content);
+  NotificationHandle info(String title, {String? message, bool persist = false, VoidCallback? onDismiss, Widget? content}) => _add(
+    BannerVariant.info,
+    title,
+    message: message,
+    persist: persist,
+    onDismiss: onDismiss,
+    content: content,
+    focusParent: _focusParent,
+  );
 
   /// Push a warning notification.
-  NotificationHandle warn(String title, {String? message, bool persist = false, VoidCallback? onDismiss, Widget? content}) =>
-      _add(BannerVariant.warning, title, message: message, persist: persist, onDismiss: onDismiss, content: content);
+  NotificationHandle warn(String title, {String? message, bool persist = false, VoidCallback? onDismiss, Widget? content}) => _add(
+    BannerVariant.warning,
+    title,
+    message: message,
+    persist: persist,
+    onDismiss: onDismiss,
+    content: content,
+    focusParent: _focusParent,
+  );
 
   /// Push a danger notification.
-  NotificationHandle danger(String title, {String? message, bool persist = false, VoidCallback? onDismiss, Widget? content}) =>
-      _add(BannerVariant.danger, title, message: message, persist: persist, onDismiss: onDismiss, content: content);
+  NotificationHandle danger(String title, {String? message, bool persist = false, VoidCallback? onDismiss, Widget? content}) => _add(
+    BannerVariant.danger,
+    title,
+    message: message,
+    persist: persist,
+    onDismiss: onDismiss,
+    content: content,
+    focusParent: _focusParent,
+  );
 
   /// Push a success notification.
-  NotificationHandle success(String title, {String? message, bool persist = false, VoidCallback? onDismiss, Widget? content}) =>
-      _add(BannerVariant.success, title, message: message, persist: persist, onDismiss: onDismiss, content: content);
+  NotificationHandle success(String title, {String? message, bool persist = false, VoidCallback? onDismiss, Widget? content}) => _add(
+    BannerVariant.success,
+    title,
+    message: message,
+    persist: persist,
+    onDismiss: onDismiss,
+    content: content,
+    focusParent: _focusParent,
+  );
 
   /// Push an in-progress notification, shown with a spinner.
-  NotificationHandle pending(String title, {String? message, bool persist = false, VoidCallback? onDismiss, Widget? content}) =>
-      _add(BannerVariant.pending, title, message: message, persist: persist, onDismiss: onDismiss, content: content);
+  NotificationHandle pending(String title, {String? message, bool persist = false, VoidCallback? onDismiss, Widget? content}) => _add(
+    BannerVariant.pending,
+    title,
+    message: message,
+    persist: persist,
+    onDismiss: onDismiss,
+    content: content,
+    focusParent: _focusParent,
+  );
 }
 
 class _NotifyScope extends InheritedWidget {
@@ -83,6 +127,7 @@ class _Entry {
   final Widget? content;
   final bool persist;
   final VoidCallback? onDismiss;
+  final FocusScopeNode? focusParent;
 
   const _Entry({
     required this.id,
@@ -92,6 +137,7 @@ class _Entry {
     this.content,
     required this.persist,
     this.onDismiss,
+    this.focusParent,
   });
 }
 
@@ -99,7 +145,9 @@ class _Entry {
 ///
 /// Place it near the root of the app, above the screens that send
 /// notifications. They stack in the top trailing corner, each counting down
-/// on its accent bar; hovering or holding one pauses its countdown.
+/// on its accent bar; hovering or holding one, or moving keyboard focus onto
+/// its dismiss button, pauses its countdown. Each is a [PrimeBanner], which
+/// screen readers announce as it appears.
 ///
 /// ```dart
 /// PrimeApp(
@@ -133,6 +181,7 @@ class _NotificationContainerState extends State<NotificationContainer> {
     bool persist = false,
     VoidCallback? onDismiss,
     Widget? content,
+    FocusScopeNode? focusParent,
   }) {
     final entry = _Entry(
       id: _nextId++,
@@ -142,6 +191,7 @@ class _NotificationContainerState extends State<NotificationContainer> {
       content: content,
       persist: persist,
       onDismiss: onDismiss,
+      focusParent: focusParent,
     );
     if (mounted) setState(() => _entries.add(entry));
     return NotificationHandle(() => _remove(entry));
@@ -224,10 +274,22 @@ class _NotificationItemState extends State<_NotificationItem> with TickerProvide
     _resume();
   }
 
+  bool _hovered = false;
+  bool _focused = false;
+
   void _pause() => _countdown.stop();
 
   void _resume() {
-    if (!widget.entry.persist) _countdown.reverse();
+    if (!widget.entry.persist && !_hovered && !_focused) _countdown.reverse();
+  }
+
+  void _handleFocusChange(bool focused) {
+    _focused = focused;
+    if (focused) {
+      _pause();
+    } else {
+      _resume();
+    }
   }
 
   @override
@@ -262,21 +324,35 @@ class _NotificationItemState extends State<_NotificationItem> with TickerProvide
         child: Padding(
           padding: const EdgeInsets.only(bottom: 8),
           child: MouseRegion(
-            onEnter: (_) => _pause(),
-            onExit: (_) => _resume(),
+            onEnter: (_) {
+              _hovered = true;
+              _pause();
+            },
+            onExit: (_) {
+              _hovered = false;
+              _resume();
+            },
             child: Listener(
               onPointerDown: (_) => _pause(),
               onPointerUp: (_) => _resume(),
               onPointerCancel: (_) => _resume(),
-              child: AnimatedBuilder(
-                animation: _countdown,
-                builder: (context, _) => PrimeBanner(
-                  variant: entry.variant,
-                  loading: entry.variant == BannerVariant.pending,
-                  progress: _countdown.value,
-                  title: Text(entry.title),
-                  subtitle: subtitle,
-                  onClose: widget.onDismiss,
+              child: Focus(
+                canRequestFocus: false,
+                skipTraversal: true,
+                includeSemantics: false,
+                // The container sits outside the page's focus scope; joining it puts the dismiss button in the page's Tab order.
+                parentNode: entry.focusParent?.context?.mounted ?? false ? entry.focusParent : null,
+                onFocusChange: _handleFocusChange,
+                child: AnimatedBuilder(
+                  animation: _countdown,
+                  builder: (context, _) => PrimeBanner(
+                    variant: entry.variant,
+                    loading: entry.variant == BannerVariant.pending,
+                    progress: _countdown.value,
+                    title: Text(entry.title),
+                    subtitle: subtitle,
+                    onClose: widget.onDismiss,
+                  ),
                 ),
               ),
             ),

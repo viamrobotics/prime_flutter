@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import '../theme/prime_theme.dart';
+import 'internal/press_hold.dart';
 
 /// Builds a [Pressable]'s content for its current hover and press state.
 typedef PressableWidgetBuilder = Widget Function(BuildContext context, bool hovered, bool pressed);
@@ -25,12 +26,44 @@ typedef PressableWidgetBuilder = Widget Function(BuildContext context, bool hove
 ///
 /// With [focusable], the region takes keyboard focus, Enter and Space call
 /// [onTap], and a focus ring is drawn while focus came from the keyboard.
+///
+/// ## Press and hold
+///
+/// [onPressStart] and [onPressEnd] report how long the region is held, for a
+/// control that acts only while held, such as a jog button:
+///
+/// ```dart
+/// Pressable(
+///   focusable: true,
+///   onPressStart: startJog,
+///   onPressEnd: stopJog,
+///   builder: (context, hovered, pressed) => JogFace(active: pressed),
+/// )
+/// ```
+///
+/// The press starts when a pointer goes down, or when Space or Enter goes down
+/// while the region has focus. It ends when that pointer lifts or is
+/// cancelled, when the key goes up, when focus leaves, when the region
+/// becomes [disabled], or when it is removed. Each start is followed by
+/// exactly one end. While either callback is set, Enter and Space call
+/// [onTap] when the key goes up rather than down, and the region claims taps
+/// even when [onTap] is null, so a list row it sits in does not also take
+/// them. An accessibility tool's single activation calls [onPressStart],
+/// [onPressEnd] and then [onTap].
 class Pressable extends StatefulWidget {
   /// Builds the content. `hovered` and `pressed` are always false while [disabled].
   final PressableWidgetBuilder builder;
 
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
+
+  /// Called when a press starts: a pointer goes down, or Space or Enter goes
+  /// down while focused. See "Press and hold" above.
+  final VoidCallback? onPressStart;
+
+  /// Called once when a press that [onPressStart] reported ends, however it
+  /// ends.
+  final VoidCallback? onPressEnd;
 
   /// Rejects taps, shows the forbidden cursor and reports the button as disabled.
   final bool disabled;
@@ -65,6 +98,8 @@ class Pressable extends StatefulWidget {
     required this.builder,
     this.onTap,
     this.onLongPress,
+    this.onPressStart,
+    this.onPressEnd,
     this.disabled = false,
     this.semanticLabel,
     this.selected,
@@ -86,9 +121,14 @@ class _PressableState extends State<Pressable> {
     SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
   };
 
+  static const Map<ShortcutActivator, Intent> _noShortcuts = {};
+
   bool _hovered = false;
   bool _pressed = false;
+  bool _held = false;
   bool _focusHighlight = false;
+
+  bool get _holds => widget.onPressStart != null || widget.onPressEnd != null;
 
   late final Map<Type, Action<Intent>> _actions = {ActivateIntent: CallbackAction<ActivateIntent>(onInvoke: (_) => _activate())};
 
@@ -102,10 +142,28 @@ class _PressableState extends State<Pressable> {
     return null;
   }
 
+  void _setHeld(bool value) {
+    if (mounted && _held != value) setState(() => _held = value);
+  }
+
+  void _semanticPress() {
+    if (widget.disabled) return;
+    widget.onPressStart?.call();
+    widget.onPressEnd?.call();
+    widget.onTap?.call();
+  }
+
+  @override
+  void didUpdateWidget(Pressable oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.disabled) _pressed = false;
+  }
+
   @override
   Widget build(BuildContext context) {
     final disabled = widget.disabled;
-    Widget content = widget.builder(context, _hovered && !disabled, _pressed && !disabled);
+    final holds = _holds;
+    Widget content = widget.builder(context, _hovered && !disabled, (_pressed || _held) && !disabled);
 
     if (widget.focusable && _focusHighlight && !disabled) {
       final theme = PrimeTheme.of(context);
@@ -126,8 +184,9 @@ class _PressableState extends State<Pressable> {
       onTapDown: disabled ? null : (_) => _setPressed(true),
       onTapUp: disabled ? null : (_) => _setPressed(false),
       onTapCancel: disabled ? null : () => _setPressed(false),
-      onTap: disabled ? null : widget.onTap,
+      onTap: disabled ? null : (widget.onTap ?? (holds ? () {} : null)),
       onLongPress: disabled ? null : widget.onLongPress,
+      excludeFromSemantics: holds,
       child: content,
     );
 
@@ -144,7 +203,7 @@ class _PressableState extends State<Pressable> {
         enabled: !disabled,
         focusNode: widget.focusNode,
         autofocus: widget.autofocus,
-        shortcuts: _activationShortcuts,
+        shortcuts: holds ? _noShortcuts : _activationShortcuts,
         actions: _actions,
         mouseCursor: cursor,
         onShowFocusHighlight: (value) => setState(() => _focusHighlight = value),
@@ -152,6 +211,24 @@ class _PressableState extends State<Pressable> {
       );
     }
 
-    return Semantics(button: true, enabled: !disabled, selected: widget.selected, label: widget.semanticLabel, child: interactive);
+    if (holds) {
+      interactive = PressHold(
+        enabled: !disabled,
+        onPressStart: widget.onPressStart,
+        onPressEnd: widget.onPressEnd,
+        onHeldChanged: _setHeld,
+        onKeyActivate: _activate,
+        child: interactive,
+      );
+    }
+
+    return Semantics(
+      button: true,
+      enabled: !disabled,
+      selected: widget.selected,
+      label: widget.semanticLabel,
+      onTap: holds && !disabled ? _semanticPress : null,
+      child: interactive,
+    );
   }
 }

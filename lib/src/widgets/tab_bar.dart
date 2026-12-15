@@ -54,6 +54,15 @@ class TabBar extends StatelessWidget implements PreferredSizeWidget {
   /// for the web.
   final TextStyle? labelStyle;
 
+  /// The bar's height. Defaults to 44; 36 suits a dense header.
+  final double height;
+
+  /// The color the tabs fade into at the bar's edges when they scroll.
+  /// Defaults to the theme's `surfaceOffset`; pass the color the bar sits on,
+  /// for example `surfaceBase` on a white header, or a transparent color for
+  /// no fade.
+  final Color? fadeColor;
+
   const TabBar({
     super.key,
     required this.items,
@@ -61,10 +70,12 @@ class TabBar extends StatelessWidget implements PreferredSizeWidget {
     required this.onDestinationSelected,
     this.alignment = TabBarAlignment.start,
     this.labelStyle,
+    this.height = 44,
+    this.fadeColor,
   });
 
   @override
-  Size get preferredSize => const Size.fromHeight(44);
+  Size get preferredSize => Size.fromHeight(height);
 
   void _selectNeighbour(int delta) {
     final index = selectedIndex + delta;
@@ -82,6 +93,7 @@ class TabBar extends StatelessWidget implements PreferredSizeWidget {
     return PrimeTheme.consumer(
       builder: (context, theme) {
         final baseStyle = labelStyle ?? theme.textTheme.label.copyWith(fontWeight: FontWeight.w400, letterSpacing: 1.0);
+        final fade = fadeColor ?? theme.colorScheme.surfaceOffset;
 
         final tabs = <Widget>[
           for (var index = 0; index < items.length; index++)
@@ -105,11 +117,17 @@ class TabBar extends StatelessWidget implements PreferredSizeWidget {
                           bottom: BorderSide(color: isSelected ? theme.colorScheme.textPrimary : const Color(0x00000000), width: 2),
                         ),
                       ),
-                      child: IconTheme.merge(
-                        data: IconThemeData(color: color, size: 16),
-                        child: DefaultTextStyle(
-                          style: baseStyle.copyWith(color: color),
-                          child: items[index],
+                      // A node of its own puts the label in the page as text on
+                      // the web, where the browser's find can match it, instead
+                      // of only in the tab's aria-label.
+                      child: Semantics(
+                        container: true,
+                        child: IconTheme.merge(
+                          data: IconThemeData(color: color, size: 16),
+                          child: DefaultTextStyle(
+                            style: baseStyle.copyWith(color: color),
+                            child: items[index],
+                          ),
                         ),
                       ),
                     );
@@ -120,7 +138,7 @@ class TabBar extends StatelessWidget implements PreferredSizeWidget {
         ];
 
         return SizedBox(
-          height: 44,
+          height: height,
           child: Stack(
             children: [
               Shortcuts(
@@ -159,11 +177,7 @@ class TabBar extends StatelessWidget implements PreferredSizeWidget {
                 child: IgnorePointer(
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [theme.colorScheme.surfaceOffset, theme.colorScheme.surfaceOffset.withAlpha(0)],
-                      ),
+                      gradient: LinearGradient(begin: Alignment.centerLeft, end: Alignment.centerRight, colors: [fade, fade.withAlpha(0)]),
                     ),
                   ),
                 ),
@@ -177,11 +191,7 @@ class TabBar extends StatelessWidget implements PreferredSizeWidget {
                 child: IgnorePointer(
                   child: Container(
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerRight,
-                        end: Alignment.centerLeft,
-                        colors: [theme.colorScheme.surfaceOffset, theme.colorScheme.surfaceOffset.withAlpha(0)],
-                      ),
+                      gradient: LinearGradient(begin: Alignment.centerRight, end: Alignment.centerLeft, colors: [fade, fade.withAlpha(0)]),
                     ),
                   ),
                 ),

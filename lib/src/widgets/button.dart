@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/prime_color_scheme.dart';
 import '../theme/prime_theme.dart';
+import 'internal/press_hold.dart';
 import 'progress.dart';
 
 enum ButtonVariant { primary, secondary, ghost, danger, outlineDanger, success }
@@ -103,6 +104,28 @@ enum ButtonSize {
 /// )
 /// ```
 ///
+/// ### Press and hold
+///
+/// For an action that runs only while the button is held, such as jogging a
+/// robot arm, use [onPressStart] and [onPressEnd]:
+///
+/// ```dart
+/// Button(
+///   label: const Text('Jog'),
+///   onPressStart: startJog,
+///   onPressEnd: stopJog,
+/// )
+/// ```
+///
+/// The press starts when a pointer goes down on the button, or when Space or
+/// Enter goes down while it has focus, and ends when the pointer lifts or is
+/// cancelled, the key goes up, focus leaves, the button is disabled or set
+/// [loading], or it is removed. Every start gets exactly one end. The button
+/// shows its pressed state for as long as it is held. [onPressed], if also
+/// set, is called after a completed tap, or when the key goes up. A screen
+/// reader's single activation calls [onPressStart], [onPressEnd] and then
+/// [onPressed].
+///
 /// ## Keyboard and accessibility
 ///
 /// The button takes keyboard focus, shows a focus ring while focused from the
@@ -113,6 +136,14 @@ class Button extends StatefulWidget {
 
   /// Called when the button is tapped or activated with Enter or Space.
   final VoidCallback? onPressed;
+
+  /// Called when a press starts, for an action that runs while the button is
+  /// held. See "Press and hold" above.
+  final VoidCallback? onPressStart;
+
+  /// Called once when a press that [onPressStart] reported ends, however it
+  /// ends.
+  final VoidCallback? onPressEnd;
   final ButtonVariant variant;
   final Widget? icon;
 
@@ -152,6 +183,8 @@ class Button extends StatefulWidget {
     super.key,
     this.label,
     this.onPressed,
+    this.onPressStart,
+    this.onPressEnd,
     this.variant = ButtonVariant.secondary,
     this.icon,
     this.disabled = false,
@@ -183,8 +216,11 @@ class _ButtonState extends State<Button> {
     SingleActivator(LogicalKeyboardKey.space): ActivateIntent(),
   };
 
+  static const Map<ShortcutActivator, Intent> _noShortcuts = {};
+
   bool _isHovered = false;
   bool _isPressed = false;
+  bool _isHeld = false;
   bool _focusHighlight = false;
   int _pressCount = 0;
 
@@ -203,6 +239,28 @@ class _ButtonState extends State<Button> {
 
   bool get _disabled => widget.disabled;
   bool get _interactive => !_disabled && !widget.loading;
+  bool get _holds => widget.onPressStart != null || widget.onPressEnd != null;
+
+  void _handleHeldChanged(bool held) {
+    if (!mounted || held == _isHeld) return;
+    setState(() => _isHeld = held);
+    if (held) {
+      _handlePressStart();
+    } else {
+      _handlePressEnd();
+    }
+  }
+
+  void _handleKeyRelease() {
+    if (_interactive) widget.onPressed?.call();
+  }
+
+  void _semanticPress() {
+    if (!_interactive) return;
+    widget.onPressStart?.call();
+    widget.onPressEnd?.call();
+    widget.onPressed?.call();
+  }
 
   void _handlePressStart() {
     _pressCount++;
@@ -212,7 +270,7 @@ class _ButtonState extends State<Button> {
   Future<void> _handlePressEnd() async {
     final press = _pressCount;
     await Future<void>.delayed(_pressLinger);
-    if (mounted && press == _pressCount) setState(() => _isPressed = false);
+    if (mounted && press == _pressCount && !_isHeld) setState(() => _isPressed = false);
   }
 
   @override
@@ -234,82 +292,98 @@ class _ButtonState extends State<Button> {
             : (widget.loading ? SystemMouseCursors.basic : SystemMouseCursors.click);
 
         final Widget? leading = widget.loading ? Progress(size: compact ? 12 : 14, color: colors.iconColor) : widget.icon;
+        final holds = _holds;
+
+        Widget button = FocusableActionDetector(
+          enabled: !_disabled,
+          focusNode: widget.focusNode,
+          autofocus: widget.autofocus,
+          shortcuts: holds ? _noShortcuts : _activationShortcuts,
+          actions: _actions,
+          mouseCursor: cursor,
+          onShowFocusHighlight: (value) => setState(() => _focusHighlight = value),
+          child: MouseRegion(
+            cursor: cursor,
+            onEnter: (_) => setState(() => _isHovered = true),
+            onExit: (_) => setState(() => _isHovered = false),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTapDown: (_) {
+                if (_interactive) _handlePressStart();
+              },
+              onTapUp: (_) {
+                if (_interactive) _handlePressEnd();
+              },
+              onTapCancel: () {
+                if (_interactive) _handlePressEnd();
+              },
+              onTap: _interactive ? (widget.onPressed ?? (holds ? () {} : null)) : null,
+              excludeFromSemantics: holds,
+              child: SizedBox(
+                height: height,
+                child: AnimatedContainer(
+                  width: widget.fullWidth ? double.infinity : null,
+                  duration: _isPressed ? _pressInDuration : _pressOutDuration,
+                  curve: Curves.easeInOut,
+                  padding: padding,
+                  decoration: BoxDecoration(
+                    color: colors.backgroundColor,
+                    borderRadius: BorderRadius.circular(cornerRadius),
+                    border: colors.borderColor != null ? Border.all(color: colors.borderColor!, width: 1) : null,
+                  ),
+                  foregroundDecoration: _focusHighlight && !_disabled
+                      ? BoxDecoration(
+                          borderRadius: BorderRadius.circular(cornerRadius),
+                          border: Border.all(color: theme.colorScheme.inputFocus, width: 2),
+                        )
+                      : null,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      if (leading != null) ...[
+                        IconTheme(
+                          data: IconThemeData(size: iconSize, color: colors.iconColor),
+                          child: leading,
+                        ),
+                        if (widget.label != null) SizedBox(width: compact ? 4 : 6),
+                      ],
+                      if (widget.label != null)
+                        Flexible(
+                          child: DefaultTextStyle(
+                            style: textStyle.copyWith(color: colors.foregroundColor, height: 1.0),
+                            maxLines: 1,
+                            softWrap: false,
+                            overflow: TextOverflow.ellipsis,
+                            child: widget.label!,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+
+        if (holds) {
+          button = PressHold(
+            enabled: _interactive,
+            onPressStart: widget.onPressStart,
+            onPressEnd: widget.onPressEnd,
+            onHeldChanged: _handleHeldChanged,
+            onKeyActivate: _handleKeyRelease,
+            child: button,
+          );
+        }
 
         return Semantics(
           button: true,
           enabled: !_disabled,
           selected: widget.selected ? true : null,
           label: widget.semanticLabel,
-          child: FocusableActionDetector(
-            enabled: !_disabled,
-            focusNode: widget.focusNode,
-            autofocus: widget.autofocus,
-            shortcuts: _activationShortcuts,
-            actions: _actions,
-            mouseCursor: cursor,
-            onShowFocusHighlight: (value) => setState(() => _focusHighlight = value),
-            child: MouseRegion(
-              cursor: cursor,
-              onEnter: (_) => setState(() => _isHovered = true),
-              onExit: (_) => setState(() => _isHovered = false),
-              child: GestureDetector(
-                behavior: HitTestBehavior.opaque,
-                onTapDown: (_) {
-                  if (_interactive) _handlePressStart();
-                },
-                onTapUp: (_) {
-                  if (_interactive) _handlePressEnd();
-                },
-                onTapCancel: () {
-                  if (_interactive) _handlePressEnd();
-                },
-                onTap: _interactive ? widget.onPressed : null,
-                child: SizedBox(
-                  height: height,
-                  child: AnimatedContainer(
-                    width: widget.fullWidth ? double.infinity : null,
-                    duration: _isPressed ? _pressInDuration : _pressOutDuration,
-                    curve: Curves.easeInOut,
-                    padding: padding,
-                    decoration: BoxDecoration(
-                      color: colors.backgroundColor,
-                      borderRadius: BorderRadius.circular(cornerRadius),
-                      border: colors.borderColor != null ? Border.all(color: colors.borderColor!, width: 1) : null,
-                    ),
-                    foregroundDecoration: _focusHighlight && !_disabled
-                        ? BoxDecoration(
-                            borderRadius: BorderRadius.circular(cornerRadius),
-                            border: Border.all(color: theme.colorScheme.inputFocus, width: 2),
-                          )
-                        : null,
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        if (leading != null) ...[
-                          IconTheme(
-                            data: IconThemeData(size: iconSize, color: colors.iconColor),
-                            child: leading,
-                          ),
-                          if (widget.label != null) SizedBox(width: compact ? 4 : 6),
-                        ],
-                        if (widget.label != null)
-                          Flexible(
-                            child: DefaultTextStyle(
-                              style: textStyle.copyWith(color: colors.foregroundColor, height: 1.0),
-                              maxLines: 1,
-                              softWrap: false,
-                              overflow: TextOverflow.ellipsis,
-                              child: widget.label!,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
+          onTap: holds && _interactive ? _semanticPress : null,
+          child: button,
         );
       },
     );

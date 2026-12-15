@@ -1,5 +1,6 @@
 import 'dart:ui' show Tristate;
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
@@ -429,8 +430,9 @@ void main() {
 
       final handle = tester.ensureSemantics();
       await tester.pump();
-      expect(tester.getSemantics(find.text('Run')).flagsCollection.isSelected, Tristate.isTrue);
-      expect(tester.getSemantics(find.text('Logs')).flagsCollection.isSelected, Tristate.isFalse);
+      // The label is a node of its own inside the tab node.
+      expect(tester.getSemantics(find.text('Run')).parent!.flagsCollection.isSelected, Tristate.isTrue);
+      expect(tester.getSemantics(find.text('Logs')).parent!.flagsCollection.isSelected, Tristate.isFalse);
       handle.dispose();
     });
 
@@ -927,6 +929,701 @@ void main() {
       expect(scheme.statusWarningText, PrimeColors.warningText);
       expect(scheme.statusSuccessBright, PrimeColors.successBright);
       expect(scheme.copyWith(borderMedium: const Color(0xFF123456)).borderMedium, const Color(0xFF123456));
+    });
+  });
+
+  group('press and hold', () {
+    Widget holdable({required List<String> log, bool disabled = false, bool withTap = true, FocusNode? focusNode}) {
+      return Pressable(
+        focusable: true,
+        focusNode: focusNode,
+        disabled: disabled,
+        semanticLabel: 'Jog',
+        onTap: withTap ? () => log.add('tap') : null,
+        onPressStart: () => log.add('start'),
+        onPressEnd: () => log.add('end'),
+        builder: (context, hovered, pressed) => SizedBox(width: 60, height: 30, child: Text(pressed ? 'held' : 'idle')),
+      );
+    }
+
+    testWidgets('Pressable reports a pointer hold from down to up, then the tap', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(host(holdable(log: log)));
+      final gesture = await tester.startGesture(tester.getCenter(find.byType(Pressable)));
+      await tester.pump(const Duration(seconds: 2));
+      expect(log, ['start']);
+      expect(find.text('held'), findsOneWidget);
+      await gesture.up();
+      await tester.pump();
+      expect(log, ['start', 'end', 'tap']);
+      expect(find.text('idle'), findsOneWidget);
+    });
+
+    testWidgets('a cancelled pointer ends the hold, without a tap', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(host(holdable(log: log)));
+      final gesture = await tester.startGesture(tester.getCenter(find.byType(Pressable)));
+      await tester.pump(const Duration(milliseconds: 600));
+      await gesture.cancel();
+      await tester.pump();
+      expect(log, ['start', 'end']);
+    });
+
+    testWidgets('a secondary mouse button does not start a hold', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(host(holdable(log: log)));
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.byType(Pressable)),
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await gesture.up();
+      await tester.pump();
+      expect(log, isEmpty);
+    });
+
+    testWidgets('Space and Enter hold from key down to key up, ignoring repeats, then tap', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(host(holdable(log: log)));
+      await pressKey(tester, LogicalKeyboardKey.tab);
+
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.space);
+      await tester.sendKeyRepeatEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(log, ['start']);
+      expect(find.text('held'), findsOneWidget);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(log, ['start', 'end', 'tap']);
+
+      log.clear();
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(log, ['start', 'end', 'tap']);
+    });
+
+    testWidgets('losing focus ends a keyboard hold', (tester) async {
+      final log = <String>[];
+      final other = FocusNode();
+      addTearDown(other.dispose);
+      await tester.pumpWidget(
+        host(
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              holdable(log: log),
+              Focus(focusNode: other, child: const Text('other')),
+            ],
+          ),
+        ),
+      );
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      other.requestFocus();
+      await tester.pump();
+      expect(log, ['start', 'end']);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(log, ['start', 'end']);
+    });
+
+    testWidgets('disabling or removing the control mid-hold ends the hold once', (tester) async {
+      final log = <String>[];
+      await tester.pumpWidget(host(holdable(log: log)));
+      final gesture = await tester.startGesture(tester.getCenter(find.byType(Pressable)));
+      await tester.pump();
+      await tester.pumpWidget(host(holdable(log: log, disabled: true)));
+      await tester.pump();
+      expect(log, ['start', 'end']);
+      await gesture.up();
+      await tester.pump();
+      expect(log, ['start', 'end']);
+
+      log.clear();
+      await tester.pumpWidget(host(holdable(log: log)));
+      final second = await tester.startGesture(tester.getCenter(find.byType(Pressable)));
+      await tester.pump();
+      await tester.pumpWidget(host(const SizedBox()));
+      await tester.pump();
+      expect(log, ['start', 'end']);
+      await second.up();
+    });
+
+    testWidgets('claims the tap from a tappable ancestor even without onTap', (tester) async {
+      final log = <String>[];
+      var rowTaps = 0;
+      await tester.pumpWidget(
+        host(
+          GestureDetector(
+            onTap: () => rowTaps++,
+            child: Padding(padding: const EdgeInsets.all(20), child: holdable(log: log, withTap: false)),
+          ),
+        ),
+      );
+      await tester.tap(find.byType(Pressable));
+      await tester.pump();
+      expect(log, ['start', 'end']);
+      expect(rowTaps, 0);
+    });
+
+    testWidgets('a screen reader activation starts, ends and taps', (tester) async {
+      final handle = tester.ensureSemantics();
+      final log = <String>[];
+      await tester.pumpWidget(host(holdable(log: log)));
+      final node = tester.getSemantics(find.byType(Pressable));
+      expect(node.flagsCollection.isButton, isTrue);
+      expect(node.label, startsWith('Jog'));
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      node.owner!.performAction(node.id, SemanticsAction.tap);
+      await tester.pump();
+      expect(log, ['start', 'end', 'tap']);
+      handle.dispose();
+    });
+
+    testWidgets('Button holds with the pointer and the keyboard and stays pressed while held', (tester) async {
+      final log = <String>[];
+      Widget build({bool loading = false}) => host(
+        Button(
+          label: const Text('Jog'),
+          loading: loading,
+          onPressStart: () => log.add('start'),
+          onPressEnd: () => log.add('end'),
+          onPressed: () => log.add('pressed'),
+        ),
+      );
+      Color fill() {
+        final container = tester.widget<AnimatedContainer>(find.descendant(of: find.byType(Button), matching: find.byType(AnimatedContainer)));
+        return (container.decoration! as BoxDecoration).color!;
+      }
+
+      await tester.pumpWidget(build());
+      final idle = fill();
+      final gesture = await tester.startGesture(tester.getCenter(find.byType(Button)));
+      await tester.pump(const Duration(seconds: 1));
+      expect(log, ['start']);
+      expect(fill(), isNot(idle));
+      await gesture.up();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(log, ['start', 'end', 'pressed']);
+      expect(fill(), idle);
+
+      log.clear();
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(log, ['start']);
+      expect(fill(), isNot(idle));
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(log, ['start', 'end', 'pressed']);
+
+      log.clear();
+      final again = await tester.startGesture(tester.getCenter(find.byType(Button)));
+      await tester.pump();
+      await tester.pumpWidget(build(loading: true));
+      await tester.pump();
+      expect(log, ['start', 'end']);
+      await again.up();
+      await tester.pump(const Duration(milliseconds: 200));
+      expect(log, ['start', 'end']);
+    });
+
+    testWidgets('Button without hold callbacks still presses on key down', (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(host(Button(label: const Text('Go'), onPressed: () => presses++)));
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.space);
+      await tester.pump();
+      expect(presses, 1);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.space);
+      await tester.pump(const Duration(milliseconds: 100));
+    });
+
+    testWidgets('a hold Button with no onPressed is a button with a tap action for screen readers', (tester) async {
+      final handle = tester.ensureSemantics();
+      final log = <String>[];
+      await tester.pumpWidget(host(Button(label: const Text('Jog'), onPressStart: () => log.add('start'), onPressEnd: () => log.add('end'))));
+      final node = tester.getSemantics(find.byType(Button));
+      expect(node.flagsCollection.isButton, isTrue);
+      expect(node.flagsCollection.isEnabled, Tristate.isTrue);
+      node.owner!.performAction(node.id, SemanticsAction.tap);
+      await tester.pump();
+      expect(log, ['start', 'end']);
+      handle.dispose();
+    });
+  });
+
+  group('Card clipping and compact title', () {
+    testWidgets('clipBehavior clips inside the border; the default does not clip', (tester) async {
+      await tester.pumpWidget(host(const SizedBox(width: 200, child: Card(padding: EdgeInsets.zero, child: Text('rows')))));
+      expect(find.descendant(of: find.byType(Card), matching: find.byType(ClipRRect)), findsNothing);
+
+      await tester.pumpWidget(
+        host(const SizedBox(width: 200, child: Card(padding: EdgeInsets.zero, clipBehavior: Clip.antiAlias, child: Text('rows')))),
+      );
+      final clip = tester.widget<ClipRRect>(find.descendant(of: find.byType(Card), matching: find.byType(ClipRRect)));
+      final radius = PrimeTheme.of(tester.element(find.text('rows'))).cornerRadius;
+      expect(clip.clipBehavior, Clip.antiAlias);
+      expect(clip.borderRadius, BorderRadius.circular(radius - 1));
+      // Inset by the 1px border.
+      expect(tester.getTopLeft(find.byType(ClipRRect)) - tester.getTopLeft(find.byType(Card)), const Offset(1, 1));
+    });
+
+    testWidgets('compact uses a 13px title', (tester) async {
+      await tester.pumpWidget(host(const SizedBox(width: 200, child: Card(title: Text('Joints'), compact: true, child: Text('Body')))));
+      expect(DefaultTextStyle.of(tester.element(find.text('Joints'))).style.fontSize, 13);
+    });
+  });
+
+  group('Dialog actions that follow the content', () {
+    Future<BuildContext> pumpHost(WidgetTester tester) async {
+      late BuildContext ctx;
+      await tester.pumpWidget(
+        host(
+          Builder(
+            builder: (context) {
+              ctx = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return ctx;
+    }
+
+    Button buttonFor(WidgetTester tester, String label) =>
+        tester.widget<Button>(find.ancestor(of: find.text(label), matching: find.byType(Button)));
+
+    testWidgets('DialogActions in the content enable, load and close as the form changes', (tester) async {
+      final ctx = await pumpHost(tester);
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      var saving = false;
+      final result = Dialog.show<String>(
+        context: ctx,
+        title: const Text('Rename'),
+        compact: true,
+        child: StatefulBuilder(
+          builder: (context, setState) => Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Input(controller: controller, onChanged: (_) => setState(() {})),
+              DialogActions<String>(
+                actions: [
+                  const DialogAction(label: Text('Cancel')),
+                  DialogAction(
+                    label: const Text('Save'),
+                    variant: ButtonVariant.primary,
+                    disabled: controller.text.trim().isEmpty,
+                    loading: saving,
+                    onPressed: () async {
+                      setState(() => saving = true);
+                      await Future<void>.delayed(const Duration(milliseconds: 100));
+                      if (context.mounted) Dialog.close(context, controller.text);
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pump();
+
+      expect(buttonFor(tester, 'Save').disabled, isTrue);
+      expect(buttonFor(tester, 'Save').size, ButtonSize.compact);
+      await tester.tap(find.text('Save'));
+      await tester.pump();
+      expect(find.text('Save'), findsOneWidget);
+
+      await tester.enterText(find.byType(EditableText), 'Pick');
+      await tester.pump();
+      expect(buttonFor(tester, 'Save').disabled, isFalse);
+
+      // Enter outside the text field presses the content's default action.
+      FocusManager.instance.primaryFocus?.unfocus();
+      await tester.pump();
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(buttonFor(tester, 'Save').loading, isTrue);
+      expect(find.text('Save'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 150));
+      await tester.pump();
+      expect(await result, 'Pick');
+      expect(find.text('Save'), findsNothing);
+    });
+
+    testWidgets('a content action without onPressed closes with its value', (tester) async {
+      final ctx = await pumpHost(tester);
+      final result = Dialog.show<String>(
+        context: ctx,
+        child: const DialogActions<String>(actions: [DialogAction(label: Text('Keep'), value: 'keep')]),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Keep'));
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(await result, 'keep');
+    });
+
+    testWidgets('an action with onPressed keeps the dialog open', (tester) async {
+      final ctx = await pumpHost(tester);
+      var presses = 0;
+      Dialog.show<String>(
+        context: ctx,
+        actions: [DialogAction(label: const Text('Apply'), variant: ButtonVariant.primary, onPressed: () => presses++)],
+        child: const Text('Body'),
+      );
+      await tester.pump();
+      await tester.tap(find.text('Apply'));
+      await tester.pump();
+      expect(presses, 1);
+      expect(find.text('Body'), findsOneWidget);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.pump();
+      expect(presses, 2);
+      await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+      await tester.pump(const Duration(milliseconds: 100));
+    });
+
+    testWidgets('compact uses a 14px title, 13px content and 30px buttons', (tester) async {
+      final ctx = await pumpHost(tester);
+      Dialog.show<bool>(
+        context: ctx,
+        title: const Text('Delete step'),
+        compact: true,
+        actions: const [DialogAction(label: Text('Cancel'), value: false)],
+        child: const Text('Body'),
+      );
+      await tester.pump();
+      expect(DefaultTextStyle.of(tester.element(find.text('Delete step'))).style.fontSize, 14);
+      expect(DefaultTextStyle.of(tester.element(find.text('Body'))).style.fontSize, 13);
+      expect(tester.getSize(find.byType(Button)).height, 30);
+    });
+  });
+
+  group('Toast keyboard, semantics, compact and views', () {
+    Future<BuildContext> pumpHost(WidgetTester tester) async {
+      late BuildContext ctx;
+      await tester.pumpWidget(
+        host(
+          Builder(
+            builder: (context) {
+              ctx = context;
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      return ctx;
+    }
+
+    testWidgets('the close button takes focus, closes with Enter and holds the toast up while focused', (tester) async {
+      final handle = tester.ensureSemantics();
+      final ctx = await pumpHost(tester);
+      final toast = Toast.show(ctx, message: 'Saved', duration: const Duration(seconds: 2));
+      // The first frame starts the fade-in; the toast joins the semantics tree once it is visible.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      final close = find.bySemanticsLabel('Dismiss notification');
+      expect(close, findsOneWidget);
+      final closeNode = tester.getSemantics(close);
+      expect(closeNode.flagsCollection.isButton, isTrue);
+      expect(closeNode.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(tester.getSemantics(close).flagsCollection.isFocused, Tristate.isTrue);
+      await tester.pump(const Duration(seconds: 5));
+      expect(toast.isActive, isTrue);
+
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(toast.isActive, isFalse);
+      handle.dispose();
+    });
+
+    testWidgets('is a live region, so screen readers announce it', (tester) async {
+      final handle = tester.ensureSemantics();
+      final ctx = await pumpHost(tester);
+      Toast.show(ctx, message: 'Saved');
+      // The first frame starts the fade-in; the toast joins the semantics tree once it is visible.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final node = tester.getSemantics(find.text('Saved'));
+      SemanticsNode? live = node;
+      while (live != null && !live.flagsCollection.isLiveRegion) {
+        live = live.parent;
+      }
+      expect(live, isNotNull);
+      handle.dispose();
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+
+    testWidgets('compact uses 13px text, a 16px icon and a 36px minimum height', (tester) async {
+      await tester.pumpWidget(host(const Toast(message: 'Saved', compact: true)));
+      expect(DefaultTextStyle.of(tester.element(find.text('Saved'))).style.fontSize, 13);
+      expect(tester.getSize(find.byIcon(PrimeIcons.domain)).height, 16);
+      expect(tester.getSize(find.byType(Toast)).height, 36);
+
+      await tester.pumpWidget(host(const Toast(message: 'Saved')));
+      expect(tester.getSize(find.byType(Toast)).height, 48);
+    });
+
+    testWidgets('replaces only the toast in its own view', (tester) async {
+      late BuildContext left;
+      late BuildContext right;
+      Widget app(void Function(BuildContext) capture) => PrimeApp(
+        home: Scaffold(
+          body: Builder(
+            builder: (context) {
+              capture(context);
+              return const SizedBox();
+            },
+          ),
+        ),
+      );
+      // Two apps side by side stand in for two Flutter views on one web page: each has its own Overlay.
+      await tester.pumpWidget(
+        Directionality(
+          textDirection: TextDirection.ltr,
+          child: Row(
+            children: [
+              Expanded(child: app((c) => left = c)),
+              Expanded(child: app((c) => right = c)),
+            ],
+          ),
+        ),
+      );
+      final a = Toast.show(left, message: 'Left one');
+      final b = Toast.show(right, message: 'Right one');
+      await tester.pump();
+      expect(a.isActive, isTrue);
+      expect(b.isActive, isTrue);
+
+      final a2 = Toast.show(left, message: 'Left two');
+      await tester.pump();
+      expect(a.isActive, isFalse);
+      expect(a2.isActive, isTrue);
+      expect(b.isActive, isTrue);
+      expect(find.text('Right one'), findsOneWidget);
+      await tester.pumpAndSettle(const Duration(seconds: 5));
+    });
+  });
+
+  group('Notify keyboard and semantics', () {
+    testWidgets('notifications are live regions, and focusing dismiss pauses the countdown', (tester) async {
+      final handle = tester.ensureSemantics();
+      late BuildContext ctx;
+      await tester.pumpWidget(
+        PrimeApp(
+          builder: (context, child) => NotificationContainer(duration: const Duration(seconds: 2), child: child!),
+          home: Scaffold(
+            body: Builder(
+              builder: (context) {
+                ctx = context;
+                return const SizedBox();
+              },
+            ),
+          ),
+        ),
+      );
+      Notify.of(ctx).info('Renamed');
+      // The first frame starts the fade-in; the toast joins the semantics tree once it is visible.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      SemanticsNode? live = tester.getSemantics(find.text('Renamed'));
+      while (live != null && !live.flagsCollection.isLiveRegion) {
+        live = live.parent;
+      }
+      expect(live, isNotNull);
+
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      expect(tester.getSemantics(find.bySemanticsLabel('Dismiss notification')).flagsCollection.isFocused, Tristate.isTrue);
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('Renamed'), findsOneWidget);
+
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      await tester.pumpAndSettle();
+      expect(find.text('Renamed'), findsNothing);
+      handle.dispose();
+    });
+  });
+
+  group('ListItem focus and isolated trailing', () {
+    testWidgets('a tappable item takes focus, presses with Enter and Space, and is a button', (tester) async {
+      final handle = tester.ensureSemantics();
+      var presses = 0;
+      await tester.pumpWidget(host(SizedBox(width: 300, child: ListItem(title: const Text('Step 1'), onPressed: () => presses++))));
+      final node = tester.getSemantics(find.text('Step 1'));
+      expect(node.flagsCollection.isButton, isTrue);
+      expect(node.getSemanticsData().hasAction(SemanticsAction.tap), isTrue);
+      await pressKey(tester, LogicalKeyboardKey.tab);
+      await pressKey(tester, LogicalKeyboardKey.enter);
+      await pressKey(tester, LogicalKeyboardKey.space);
+      expect(presses, 2);
+      handle.dispose();
+    });
+
+    testWidgets('without isolateTrailing, the trailing area is part of the item', (tester) async {
+      var presses = 0;
+      await tester.pumpWidget(
+        host(SizedBox(width: 300, child: ListItem(title: const Text('Step 1'), trailing: const Text('arm'), onPressed: () => presses++))),
+      );
+      await tester.tap(find.text('arm'));
+      expect(presses, 1);
+    });
+
+    testWidgets('isolateTrailing keeps taps, holds, hover and semantics of the trailing out of the item', (tester) async {
+      final handle = tester.ensureSemantics();
+      final log = <String>[];
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            width: 360,
+            child: ListItem(
+              title: const Text('Step 1'),
+              onPressed: () => log.add('item'),
+              isolateTrailing: true,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('arm'),
+                  Button(
+                    label: const Text('Hold'),
+                    size: ButtonSize.compact,
+                    onPressStart: () => log.add('start'),
+                    onPressEnd: () => log.add('end'),
+                  ),
+                  IconButton(icon: const Icon(PrimeIcons.trashCanOutline), label: 'Delete', onPressed: () => log.add('delete')),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+      Color? fill() {
+        final container = tester.widget<AnimatedContainer>(
+          find.ancestor(of: find.text('Step 1'), matching: find.byType(AnimatedContainer)).last,
+        );
+        return (container.decoration! as BoxDecoration).color;
+      }
+
+      final idle = fill();
+
+      await tester.tap(find.text('arm'));
+      await tester.tap(find.byType(IconButton));
+      final hold = await tester.startGesture(tester.getCenter(find.text('Hold')));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(fill(), idle);
+      await hold.up();
+      await tester.pump();
+      expect(log, ['delete', 'start', 'end']);
+
+      await tester.tap(find.text('Step 1'));
+      expect(log.last, 'item');
+
+      final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
+      await mouse.addPointer(location: tester.getCenter(find.text('arm')));
+      await tester.pump();
+      expect(fill(), idle);
+      await mouse.moveTo(tester.getCenter(find.text('Step 1')));
+      await tester.pump();
+      expect(fill(), isNot(idle));
+      await mouse.removePointer();
+
+      final item = tester.getSemantics(find.text('Step 1'));
+      expect(item.flagsCollection.isButton, isTrue);
+      expect(item.label, isNot(contains('arm')));
+      expect(item.label, isNot(contains('Delete')));
+      final delete = tester.getSemantics(find.bySemanticsLabel('Delete'));
+      expect(delete.flagsCollection.isButton, isTrue);
+      expect(delete.parent, isNot(item));
+      handle.dispose();
+      await tester.pump(const Duration(milliseconds: 100));
+    });
+  });
+
+  group('compact IconButton and SegmentedButton, TabBar options', () {
+    testWidgets('IconButton compact is 30x30 with a 16px icon', (tester) async {
+      await tester.pumpWidget(host(IconButton(icon: const Icon(PrimeIcons.plus), size: IconButtonSize.compact, onPressed: () {})));
+      expect(tester.getSize(find.byType(IconButton)), const Size(30, 30));
+      expect(tester.getSize(find.byIcon(PrimeIcons.plus)), const Size(16, 16));
+    });
+
+    testWidgets('SegmentedButton compact is 30px tall with 12px text', (tester) async {
+      await tester.pumpWidget(
+        host(SegmentedButton<int>(segments: const {0: Text('Joint'), 1: Text('Cartesian')}, selected: const {0}, compact: true, onSelectionChanged: (_) {})),
+      );
+      expect(tester.getSize(find.byType(SegmentedButton<int>)).height, 30);
+      expect(DefaultTextStyle.of(tester.element(find.text('Joint'))).style.fontSize, 12);
+    });
+
+    testWidgets('TabBar takes a height and a fade color', (tester) async {
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            width: 400,
+            child: TabBar(
+              items: const [Text('Teach'), Text('Run')],
+              selectedIndex: 0,
+              onDestinationSelected: (_) {},
+              height: 36,
+              fadeColor: const Color(0xFFFFFFFF),
+            ),
+          ),
+        ),
+      );
+      expect(tester.getSize(find.byType(TabBar)).height, 36);
+      expect(const TabBar(items: [], selectedIndex: 0, onDestinationSelected: print, height: 36).preferredSize.height, 36);
+      final gradients = tester
+          .widgetList<Container>(find.descendant(of: find.byType(TabBar), matching: find.byType(Container)))
+          .map((c) => c.decoration)
+          .whereType<BoxDecoration>()
+          .map((d) => d.gradient)
+          .whereType<LinearGradient>();
+      expect(gradients, hasLength(2));
+      for (final g in gradients) {
+        expect(g.colors.first, const Color(0xFFFFFFFF));
+      }
+    });
+
+    testWidgets('a tab label is a text node of its own inside the tab', (tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(
+        host(SizedBox(width: 400, child: TabBar(items: const [Text('Teach'), Text('Run')], selectedIndex: 0, onDestinationSelected: (_) {}))),
+      );
+      final label = tester.getSemantics(find.text('Teach'));
+      expect(label.label, 'Teach');
+      final tab = label.parent!;
+      expect(tab.role, SemanticsRole.tab);
+      expect(tab.label, isEmpty);
+      expect(tab.flagsCollection.isSelected, Tristate.isTrue);
+      handle.dispose();
+    });
+
+    testWidgets('a disabled DragHandle keeps its tooltip', (tester) async {
+      await tester.pumpWidget(
+        host(
+          SizedBox(
+            width: 300,
+            height: 100,
+            child: ReorderableList(
+              itemCount: 1,
+              onReorderItem: (_, _) {},
+              itemBuilder: (context, i) => Row(
+                key: const ValueKey('a'),
+                children: const [DragHandle(index: 0, enabled: false, tooltip: "Can't reorder while running")],
+              ),
+            ),
+          ),
+        ),
+      );
+      expect(find.byWidgetPredicate((w) => w is Tooltip && w.message == "Can't reorder while running"), findsOneWidget);
     });
   });
 }

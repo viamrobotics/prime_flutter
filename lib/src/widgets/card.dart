@@ -15,6 +15,17 @@ import 'pressable.dart';
 /// ```
 ///
 /// Prime is flat: the card has a border and no shadow.
+///
+/// For a list whose rows paint their own hover or selected fill, set
+/// [clipBehavior] so the fills stay inside the rounded corners:
+///
+/// ```dart
+/// Card(
+///   padding: EdgeInsets.zero,
+///   clipBehavior: Clip.antiAlias,
+///   child: Column(children: [for (final row in rows) ListItem(title: Text(row), onPressed: () {})]),
+/// )
+/// ```
 class Card extends StatelessWidget {
   /// The card's content.
   final Widget child;
@@ -35,7 +46,25 @@ class Card extends StatelessWidget {
   /// Called when the card is tapped. Leave null for a static card.
   final VoidCallback? onTap;
 
-  const Card({super.key, required this.child, this.title, this.trailing, this.padding = const EdgeInsets.all(16), this.color, this.onTap});
+  /// Clips the content to the inside of the border, so fills drawn by the
+  /// content follow the rounded corners. Defaults to [Clip.none].
+  final Clip clipBehavior;
+
+  /// A smaller heading for dense layouts: 13px instead of 16px, with 8px
+  /// below it instead of 12px.
+  final bool compact;
+
+  const Card({
+    super.key,
+    required this.child,
+    this.title,
+    this.trailing,
+    this.padding = const EdgeInsets.all(16),
+    this.color,
+    this.onTap,
+    this.clipBehavior = Clip.none,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -52,28 +81,39 @@ class Card extends StatelessWidget {
             children: [
               Expanded(
                 child: DefaultTextStyle(
-                  style: theme.textTheme.bodyDefault.copyWith(fontWeight: FontWeight.w600, color: colors.textPrimary, height: 1.25),
+                  style: (compact ? theme.textTheme.bodyCompact : theme.textTheme.bodyDefault).copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: colors.textPrimary,
+                    height: 1.25,
+                  ),
                   child: title ?? const SizedBox.shrink(),
                 ),
               ),
               if (trailing != null) ...[const SizedBox(width: 8), trailing!],
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: compact ? 8 : 12),
           Flexible(child: child),
         ],
       );
     }
 
-    final card = Container(
-      padding: padding,
-      decoration: BoxDecoration(
-        color: color ?? colors.surfaceBase,
-        borderRadius: BorderRadius.circular(theme.cornerRadius),
-        border: Border.all(color: colors.borderSubtle),
-      ),
-      child: content,
+    final decoration = BoxDecoration(
+      color: color ?? colors.surfaceBase,
+      borderRadius: BorderRadius.circular(theme.cornerRadius),
+      border: Border.all(color: colors.borderSubtle),
     );
+    // Clips inside the 1px border, so the content cannot paint over it.
+    final card = clipBehavior == Clip.none
+        ? Container(padding: padding, decoration: decoration, child: content)
+        : Container(
+            decoration: decoration,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular((theme.cornerRadius - 1).clamp(0.0, double.infinity)),
+              clipBehavior: clipBehavior,
+              child: Padding(padding: padding, child: content),
+            ),
+          );
 
     if (onTap == null) return card;
     return Pressable(onTap: onTap, focusable: true, builder: (context, hovered, pressed) => card);

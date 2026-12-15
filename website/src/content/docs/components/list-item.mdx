@@ -74,3 +74,16 @@ ListItem(
 ```
 
 </Preview>
+
+## Keyboard and trailing controls
+
+An item with `onPressed` takes keyboard focus, is pressed with Enter or Space, and is announced as a button. When `trailing` holds a control with its own action, set `isolateTrailing` so taps, holds and hover on it do not reach the item, and the control stays a separate button for screen readers.
+
+```dart
+ListItem(
+  title: Text(step.name),
+  onPressed: () => select(step),
+  isolateTrailing: true,
+  trailing: IconButton(icon: const Icon(PrimeIcons.trashCanOutline), label: 'Delete', onPressed: () => delete(step)),
+)
+```

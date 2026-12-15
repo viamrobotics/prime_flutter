@@ -44,7 +44,7 @@ Prime Flutter provides a set of polished, reusable widgets that adhere to a cons
 
 ### Web and desktop
 
-The controls work with a keyboard and a screen reader: buttons, switches, segments, tabs and dropdowns take focus, show a focus ring when focused from the keyboard, and are pressed with Enter or Space; dialogs keep Tab inside, close on Escape and press their primary action on Enter. For dense layouts, use `ButtonSize.compact`, `Dropdown.dense`, `Input.dense`, `ListItem.dense` and the `bodyCompact`, `bodyXSmall` and `mono` text styles.
+The controls work with a keyboard and a screen reader: buttons, switches, segments, tabs and dropdowns take focus, show a focus ring when focused from the keyboard, and are pressed with Enter or Space; dialogs keep Tab inside, close on Escape and press their primary action on Enter. Tappable list items are buttons too, and toasts and notifications are announced and can be dismissed from the keyboard. For hold-to-run controls, `Button` and `Pressable` take `onPressStart` and `onPressEnd`. For dense layouts, use `ButtonSize.compact`, `IconButtonSize.compact`, `SegmentedButton.compact`, `Dialog.show(compact: true)`, `Toast.show(compact: true)`, `Dropdown.dense`, `Input.dense`, `ListItem.dense` and the `bodyCompact`, `bodyXSmall` and `mono` text styles.
 
 ## Getting started
 

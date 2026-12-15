@@ -33,7 +33,26 @@ The dialog uses the `PrimeTheme` of the context you pass to `Dialog.show`, even 
 
 ## Forms in a dialog
 
-`DialogAction` buttons always close the dialog with their value. For a dialog whose buttons depend on what the user types, such as a password prompt whose Connect button stays disabled until there is text, use `Modal.show`. It is a route, so the content can close it with `Navigator.of(context).pop(value)`, and Android back closes it.
+The `actions` passed to `Dialog.show` are fixed while the dialog is open. For buttons that depend on what the user types, such as a Connect button that stays disabled until there is text, put a `DialogActions` at the end of the content. It rebuilds with the content, so `disabled` and `loading` follow the form. An action with `onPressed` runs it instead of closing; close the dialog from the content with `Dialog.close(context, value)`. Enter presses its last enabled primary, danger or success action.
+
+```dart
+DialogActions<String>(
+  actions: [
+    const DialogAction(label: Text('Cancel')),
+    DialogAction(
+      label: const Text('Connect'),
+      variant: ButtonVariant.primary,
+      disabled: password.text.isEmpty,
+      loading: connecting,
+      onPressed: connect, // calls Dialog.close(context, password.text) when done
+    ),
+  ],
+)
+```
+
+## Compact
+
+`compact: true` gives a dialog for dense desktop layouts: a 14px title, 13px content, 30px buttons (also for a `DialogActions` inside it) and 16px padding.
 
 ## Width, disabled actions and keyboard
 

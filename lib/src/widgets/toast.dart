@@ -26,14 +26,21 @@ class ToastHandle {
     }
   }
 
+  OverlayState? _overlay;
+
   void _remove() {
     _entry?.remove();
     _entry = null;
-    if (identical(Toast._current, this)) Toast._current = null;
+    final overlay = _overlay;
+    if (overlay != null && identical(Toast._current[overlay], this)) Toast._current[overlay] = null;
   }
 }
 
 /// A toast widget used to show temporary messages.
+///
+/// Show one with [Toast.show]. Screen readers announce it when it appears,
+/// and its close button can be reached with Tab and pressed with Enter or
+/// Space; the toast stays up while focus is on it.
 class Toast extends StatelessWidget {
   /// The message to display.
   final String message;
@@ -51,15 +58,32 @@ class Toast extends StatelessWidget {
   /// [PrimeIcons.domain].
   final IconData? icon;
 
-  const Toast({super.key, required this.message, this.variant = ToastVariant.neutral, this.action, this.onClose, this.icon});
+  /// A smaller toast for dense desktop layouts: 13px text, a 16px icon and
+  /// 36px minimum height instead of 16px, 20px and 48px.
+  final bool compact;
 
-  static ToastHandle? _current;
+  const Toast({
+    super.key,
+    required this.message,
+    this.variant = ToastVariant.neutral,
+    this.action,
+    this.onClose,
+    this.icon,
+    this.compact = false,
+  });
+
+  // One current toast per Overlay, so separate Flutter views (multi-view web
+  // embedding) and nested navigators do not replace each other's toasts.
+  static final Expando<ToastHandle> _current = Expando('Toast._current');
 
   /// Shows a toast message, and returns a handle that can close it early.
   ///
-  /// Only one toast shows at a time: a new one replaces the one on screen,
-  /// unless [replace] is false. Toasts that are not replaced stack in the same
-  /// spot.
+  /// Only one toast shows at a time in an [Overlay]: a new one replaces the
+  /// one on screen in the same overlay, unless [replace] is false. Toasts that
+  /// are not replaced stack in the same spot. Toasts in other overlays, such
+  /// as another Flutter view on the same web page, are left alone.
+  ///
+  /// [compact] shows the smaller toast; see [Toast.compact].
   static ToastHandle show(
     BuildContext context, {
     required String message,
@@ -68,12 +92,15 @@ class Toast extends StatelessWidget {
     Widget? action,
     IconData? icon,
     bool replace = true,
+    bool compact = false,
   }) {
-    if (replace) _current?._remove();
+    final overlay = Overlay.of(context);
+    final focusParent = FocusScope.of(context, createDependency: false);
+    if (replace) _current[overlay]?._remove();
     final handle = ToastHandle._();
     final key = GlobalKey<_ToastOverlayState>();
     handle._key = key;
-    final overlay = Overlay.of(context);
+    handle._overlay = overlay;
     final themes = InheritedTheme.capture(from: context, to: overlay.context);
     late OverlayEntry entry;
 
@@ -92,6 +119,8 @@ class Toast extends StatelessWidget {
             duration: duration,
             action: action,
             icon: icon,
+            compact: compact,
+            focusParent: focusParent,
             bottomOffset: bottomOffset,
             onDismiss: handle._remove,
           ),
@@ -101,7 +130,7 @@ class Toast extends StatelessWidget {
 
     overlay.insert(entry);
     handle._entry = entry;
-    _current = handle;
+    _current[overlay] = handle;
     return handle;
   }
 
@@ -135,33 +164,46 @@ class Toast extends StatelessWidget {
             break;
         }
 
+        final textStyle = compact ? theme.textTheme.bodyCompact : theme.textTheme.bodyDefault;
+        final iconSize = compact ? 16.0 : 20.0;
+        final closeSize = compact ? 14.0 : 16.0;
+        final Widget close = Icon(PrimeIcons.close, color: theme.colorScheme.iconSecondary, size: closeSize);
+
         return Container(
-          constraints: const BoxConstraints(minHeight: 48, maxWidth: 400),
+          constraints: BoxConstraints(minHeight: compact ? 36 : 48, maxWidth: 400),
           decoration: BoxDecoration(
             color: theme.colorScheme.surfaceOffset,
             borderRadius: BorderRadius.circular(theme.cornerRadius),
             border: Border.all(color: theme.colorScheme.borderSubtle),
           ),
           child: DefaultTextStyle(
-            style: theme.textTheme.bodyDefault.copyWith(color: theme.colorScheme.textPrimary),
+            style: textStyle.copyWith(color: theme.colorScheme.textPrimary),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: 12, vertical: action != null ? 4 : 12),
+              padding: compact
+                  ? EdgeInsets.symmetric(horizontal: 10, vertical: action != null ? 2 : 8)
+                  : EdgeInsets.symmetric(horizontal: 12, vertical: action != null ? 4 : 12),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Icon(icon ?? iconData, color: iconColor, size: 20),
-                  const SizedBox(width: 12),
+                  Icon(icon ?? iconData, color: iconColor, size: iconSize),
+                  SizedBox(width: compact ? 8 : 12),
                   Flexible(child: Text(message)),
-                  if (action != null) ...[const SizedBox(width: 16), action!],
-                  const SizedBox(width: 12),
-                  MouseRegion(
-                    cursor: SystemMouseCursors.click,
-                    child: GestureDetector(
-                      onTap: onClose,
-                      child: Icon(PrimeIcons.close, color: theme.colorScheme.iconSecondary, size: 16),
+                  if (action != null) ...[SizedBox(width: compact ? 12 : 16), action!],
+                  SizedBox(width: compact ? 8 : 12),
+                  if (onClose == null)
+                    MouseRegion(cursor: SystemMouseCursors.click, child: close)
+                  else
+                    Semantics(
+                      container: true,
+                      child: Pressable(
+                        onTap: onClose,
+                        focusable: true,
+                        semanticLabel: 'Dismiss notification',
+                        focusRingRadius: 2,
+                        builder: (context, hovered, pressed) => close,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -180,6 +222,8 @@ class _ToastOverlay extends StatefulWidget {
   final VoidCallback onDismiss;
   final double bottomOffset;
   final IconData? icon;
+  final bool compact;
+  final FocusScopeNode? focusParent;
 
   const _ToastOverlay({
     super.key,
@@ -190,6 +234,8 @@ class _ToastOverlay extends StatefulWidget {
     required this.bottomOffset,
     this.action,
     this.icon,
+    this.compact = false,
+    this.focusParent,
   });
 
   @override
@@ -218,10 +264,22 @@ class _ToastOverlayState extends State<_ToastOverlay> with SingleTickerProviderS
     ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOut));
 
     _controller.forward();
+    _startTimer();
+  }
 
-    _timer = Timer(widget.duration, () {
-      _dismiss();
-    });
+  void _startTimer() {
+    _timer?.cancel();
+    _timer = Timer(widget.duration, _dismiss);
+  }
+
+  // Keeps the toast up while a keyboard user is on its close button or action.
+  void _handleFocusChange(bool focused) {
+    if (_controller.status == AnimationStatus.reverse) return;
+    if (focused) {
+      _timer?.cancel();
+    } else {
+      _startTimer();
+    }
   }
 
   void _dismiss() {
@@ -254,7 +312,26 @@ class _ToastOverlayState extends State<_ToastOverlay> with SingleTickerProviderS
               child: SlideTransition(position: _offset, child: child),
             );
           },
-          child: Toast(message: widget.message, variant: widget.variant, action: widget.action, icon: widget.icon, onClose: _dismiss),
+          child: Semantics(
+            container: true,
+            liveRegion: true,
+            child: Focus(
+              canRequestFocus: false,
+              skipTraversal: true,
+              includeSemantics: false,
+              // The overlay sits outside the page's focus scope; joining it puts the close button in the page's Tab order.
+              parentNode: widget.focusParent?.context?.mounted ?? false ? widget.focusParent : null,
+              onFocusChange: _handleFocusChange,
+              child: Toast(
+                message: widget.message,
+                variant: widget.variant,
+                action: widget.action,
+                icon: widget.icon,
+                compact: widget.compact,
+                onClose: _dismiss,
+              ),
+            ),
+          ),
         ),
       ),
     );

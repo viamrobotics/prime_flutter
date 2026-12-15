@@ -2,13 +2,25 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/prime_color_scheme.dart';
 import '../theme/prime_theme.dart';
+import 'button.dart';
 import 'internal/pressable.dart';
 import 'progress.dart';
 import 'tooltip.dart';
 
 enum IconButtonVariant { primary, secondary, ghost, ghostOutline, danger, dangerFilled, dark }
 
-enum IconButtonSize { medium, large }
+/// The size of an [IconButton].
+enum IconButtonSize {
+  /// 36x36 with a 20px icon, the default.
+  medium,
+
+  /// 44x44 with a 20px icon.
+  large,
+
+  /// 30x30 with a 16px icon, matching a [ButtonSize.compact] button, for
+  /// toolbars and dense rows.
+  compact,
+}
 
 /// An icon-only button for user triggered actions.
 ///
@@ -36,7 +48,8 @@ class IconButton extends StatelessWidget {
 
   final IconButtonVariant variant;
 
-  /// [IconButtonSize.medium] is 36x36, [IconButtonSize.large] is 44x44.
+  /// [IconButtonSize.medium] is 36x36, [IconButtonSize.large] is 44x44 and
+  /// [IconButtonSize.compact] is 30x30.
   final IconButtonSize size;
 
   /// Replaces the icon with a [Progress] spinner.
@@ -69,7 +82,11 @@ class IconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = PrimeTheme.of(context);
-    final dimension = size == IconButtonSize.large ? 44.0 : 36.0;
+    final (dimension, iconSize) = switch (size) {
+      IconButtonSize.medium => (36.0, 20.0),
+      IconButtonSize.large => (44.0, 20.0),
+      IconButtonSize.compact => (30.0, 16.0),
+    };
 
     Widget button = Pressable(
       disabled: disabled,
@@ -91,8 +108,8 @@ class IconButton extends StatelessWidget {
             border: Border.all(color: colors.border ?? const Color(0x00000000)),
           ),
           child: IconTheme(
-            data: IconThemeData(size: 20, color: colors.foreground),
-            child: loading ? Progress(color: colors.foreground) : icon,
+            data: IconThemeData(size: iconSize, color: colors.foreground),
+            child: loading ? Progress(size: iconSize == 20 ? 16 : 14, color: colors.foreground) : icon,
           ),
         );
       },
@@ -101,7 +118,8 @@ class IconButton extends StatelessWidget {
     if (label != null && showTooltip) {
       button = Tooltip(message: label, hoverDelay: const Duration(milliseconds: 500), child: button);
     }
-    return button;
+    // A node of its own, so the button is not merged into a banner, toast or row it sits in.
+    return Semantics(container: true, child: button);
   }
 
   ({Color background, Color foreground, Color? border}) _colors(PrimeColorScheme c, bool hovered, bool pressed) {

@@ -37,7 +37,12 @@ class SegmentedButton<T> extends StatelessWidget {
     this.allowEmpty = false,
     this.disabled = false,
     this.disabledSegments = const {},
+    this.compact = false,
   });
+
+  /// A 30px-tall control with 12px text, matching a [ButtonSize.compact]
+  /// button, for toolbars and dense panels.
+  final bool compact;
 
   /// Whether the whole control rejects taps.
   final bool disabled;
@@ -68,6 +73,7 @@ class SegmentedButton<T> extends StatelessWidget {
                       isLast: entry.key == segments.keys.last,
                       disabled: disabled || onSelectionChanged == null || disabledSegments.contains(entry.key),
                       cornerRadius: cornerRadius,
+                      compact: compact,
                       onTap: () => _handleTap(entry.key),
                       theme: theme,
                     ),
@@ -118,6 +124,7 @@ class _Segment<T> extends StatefulWidget {
   final bool isLast;
   final bool disabled;
   final double cornerRadius;
+  final bool compact;
   final VoidCallback onTap;
   final PrimeThemeData theme;
 
@@ -129,6 +136,7 @@ class _Segment<T> extends StatefulWidget {
     required this.isLast,
     required this.disabled,
     required this.cornerRadius,
+    required this.compact,
     required this.onTap,
     required this.theme,
   });
@@ -158,14 +166,16 @@ class _SegmentState<T> extends State<_Segment<T>> {
       builder: (context, hovered, pressed) => AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         curve: Curves.easeInOut,
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        padding: widget.compact
+            ? const EdgeInsets.symmetric(horizontal: 12, vertical: 8)
+            : const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
         decoration: BoxDecoration(
           color: background,
           borderRadius: borderRadius,
           border: Border.all(color: widget.isSelected ? colors.textTertiary : colors.borderSubtle, width: 1),
         ),
         child: DefaultTextStyle(
-          style: widget.theme.textTheme.bodyDefault.copyWith(
+          style: (widget.compact ? widget.theme.textTheme.bodySmall.copyWith(fontSize: 12) : widget.theme.textTheme.bodyDefault).copyWith(
             color: foreground,
             fontWeight: widget.isSelected ? FontWeight.w600 : FontWeight.normal,
             height: 1.0,

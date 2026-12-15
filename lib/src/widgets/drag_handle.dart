@@ -18,6 +18,9 @@ import 'tooltip.dart';
 ///   ),
 /// )
 /// ```
+///
+/// A disabled handle keeps its [tooltip], so pass the reason:
+/// `DragHandle(index: i, enabled: false, tooltip: "Can't reorder while running")`.
 class DragHandle extends StatelessWidget {
   /// The index of the item this handle drags, as given to the list's item builder.
   final int index;
@@ -25,7 +28,8 @@ class DragHandle extends StatelessWidget {
   /// Whether dragging is allowed. A disabled handle is dimmed.
   final bool enabled;
 
-  /// Shown on hover. Defaults to "Drag to reorder"; pass null for none.
+  /// Shown on hover, also while disabled, so a disabled handle can say why.
+  /// Defaults to "Drag to reorder"; pass null for none.
   final String? tooltip;
 
   /// Replaces the icon. Defaults to [PrimeIcons.drag].
@@ -64,7 +68,7 @@ class DragHandle extends StatelessWidget {
         ),
       ),
     );
-    if (tooltip != null && enabled) {
+    if (tooltip != null) {
       grip = Tooltip(message: tooltip, hoverDelay: const Duration(milliseconds: 500), child: grip);
     }
     return ReorderableDragStartListener(
