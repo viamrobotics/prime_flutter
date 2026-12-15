@@ -161,3 +161,19 @@ PrimeToast.show(
 );
 ```
 </Preview>
+
+## Closing and replacing
+
+`Toast.show` returns a `ToastHandle`. A new toast replaces the one on screen unless `replace` is false.
+
+```dart
+final toast = Toast.show(context, message: 'Saving');
+// later
+toast.dismiss();
+```
+
+Only one toast shows at a time in each `Overlay`. Separate Flutter views on one web page have their own overlays, so their toasts do not replace each other.
+
+## Compact, keyboard and screen readers
+
+`compact: true` shows 13px text, a 16px icon and a 36px-tall toast. The close button is in the page's Tab order and is pressed with Enter or Space, and the toast stays up while focus is on it. Screen readers announce the toast when it appears.

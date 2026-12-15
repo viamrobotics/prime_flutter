@@ -2,53 +2,7 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
-/// Internal: tracks hover and press for a tappable region.
-class Pressable extends StatefulWidget {
-  final Widget Function(BuildContext context, bool hovered, bool pressed) builder;
-  final VoidCallback? onTap;
-  final VoidCallback? onLongPress;
-  final bool disabled;
-  final String? semanticLabel;
-
-  const Pressable({super.key, required this.builder, this.onTap, this.onLongPress, this.disabled = false, this.semanticLabel});
-
-  @override
-  State<Pressable> createState() => _PressableState();
-}
-
-class _PressableState extends State<Pressable> {
-  bool _hovered = false;
-  bool _pressed = false;
-
-  void _setPressed(bool value) {
-    if (widget.disabled || _pressed == value) return;
-    setState(() => _pressed = value);
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final disabled = widget.disabled;
-    return Semantics(
-      button: true,
-      enabled: !disabled,
-      label: widget.semanticLabel,
-      child: MouseRegion(
-        cursor: disabled ? SystemMouseCursors.forbidden : SystemMouseCursors.click,
-        onEnter: (_) => setState(() => _hovered = true),
-        onExit: (_) => setState(() => _hovered = false),
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => _setPressed(true),
-          onTapUp: (_) => _setPressed(false),
-          onTapCancel: () => _setPressed(false),
-          onTap: disabled ? null : widget.onTap,
-          onLongPress: disabled ? null : widget.onLongPress,
-          child: widget.builder(context, _hovered && !disabled, _pressed && !disabled),
-        ),
-      ),
-    );
-  }
-}
+export '../pressable.dart';
 
 /// Internal: reports a tap on [child] without entering the gesture arena, so
 /// it still fires when [child] is itself tappable (a `Button` used as a menu

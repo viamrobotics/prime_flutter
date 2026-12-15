@@ -148,3 +148,32 @@ Button(
 ```
 
 </Preview>
+
+## Compact, loading and selected
+
+`ButtonSize.compact` is 30px tall with 12px text, the size of Prime for the web's button. `loading` shows a spinner and ignores taps. `selected` shows a toggled-on button. A label too long for its box ends in an ellipsis.
+
+```dart
+Button(label: const Text('Run'), size: ButtonSize.compact, onPressed: run)
+Button(label: const Text('Saving'), loading: true, onPressed: save)
+Button(label: const Text('Snap'), selected: snapOn, onPressed: toggleSnap)
+```
+
+## Keyboard
+
+Buttons take keyboard focus, show a focus ring when focused from the keyboard, and are pressed with Enter or Space.
+
+## Press and hold
+
+For an action that runs only while the button is held, such as jogging a robot arm, use `onPressStart` and `onPressEnd`. The press starts when a pointer goes down, or when Space or Enter goes down while the button has focus. It ends when the pointer lifts or is cancelled, the key goes up, focus leaves, the button is disabled or set `loading`, or it is removed. Every start gets exactly one end.
+
+```dart
+Button(
+  label: const Text('Jog +X'),
+  size: ButtonSize.compact,
+  onPressStart: () => arm.jog(Axis.x),
+  onPressEnd: arm.stop,
+)
+```
+
+`Pressable` takes the same two callbacks for a hold control of your own.

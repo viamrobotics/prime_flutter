@@ -190,34 +190,36 @@ class _NavDropdownState<T> extends State<NavDropdown<T>> {
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
             onTap: () => _setOpen(!_isOpen),
-            child: Container(
-              height: 44,
-              padding: const EdgeInsets.only(left: 16, right: 12),
-              decoration: BoxDecoration(
-                color: c.surfaceBase,
-                borderRadius: radius,
-                border: Border.all(color: _isOpen ? c.inputFocus : c.borderSubtle, width: _isOpen ? 2 : 1),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: selectedOption == null
-                        ? const SizedBox.shrink()
-                        : selectedOption.selectedText != null
-                        ? Text(
-                            selectedOption.selectedText!,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: theme.textTheme.bodyDefault.copyWith(height: 1.25),
-                          )
-                        : _optionText(context, selectedOption, includeDescription: false),
-                  ),
-                  AnimatedRotation(
-                    turns: _isOpen ? 0.5 : 0,
-                    duration: const Duration(milliseconds: 150),
-                    child: Icon(PrimeIcons.chevronDown, size: 20, color: c.iconSecondary),
-                  ),
-                ],
+            child: SelectionContainer.disabled(
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.only(left: 16, right: 12),
+                decoration: BoxDecoration(
+                  color: c.surfaceBase,
+                  borderRadius: radius,
+                  border: Border.all(color: _isOpen ? c.inputFocus : c.borderSubtle, width: _isOpen ? 2 : 1),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: selectedOption == null
+                          ? const SizedBox.shrink()
+                          : selectedOption.selectedText != null
+                          ? Text(
+                              selectedOption.selectedText!,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyDefault.copyWith(height: 1.25),
+                            )
+                          : _optionText(context, selectedOption, includeDescription: false),
+                    ),
+                    AnimatedRotation(
+                      turns: _isOpen ? 0.5 : 0,
+                      duration: const Duration(milliseconds: 150),
+                      child: Icon(PrimeIcons.chevronDown, size: 20, color: c.iconSecondary),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -18,7 +18,19 @@ class Input extends StatefulWidget {
   final TextInputType? keyboardType;
   final TextInputAction? textInputAction;
   final ValueChanged<String>? onChanged;
+
+  /// Called when the user submits, without the text. See [onSubmit] for a
+  /// callback that receives it.
   final VoidCallback? onSubmitted;
+
+  /// Called with the text when the user submits (Enter, or the keyboard's
+  /// action button). Called before [onSubmitted] when both are set.
+  final ValueChanged<String>? onSubmit;
+
+  /// Merged over the input's text style, for example to set a monospace
+  /// family or a smaller size. The color still follows the disabled state
+  /// unless this sets one.
+  final TextStyle? style;
   final bool autofocus;
   final bool? autocorrect;
   final FocusNode? focusNode;
@@ -60,6 +72,8 @@ class Input extends StatefulWidget {
     this.textInputAction,
     this.onChanged,
     this.onSubmitted,
+    this.onSubmit,
+    this.style,
     this.autofocus = false,
     this.autocorrect,
     this.focusNode,
@@ -106,7 +120,8 @@ class _InputState extends State<Input> {
     final field = Field.maybeOf(context);
     final disabled = widget.disabled || (field?.disabled ?? false);
     final state = widget.state != InputState.none ? widget.state : (field?.state ?? InputState.none);
-    final textStyle = dense ? theme.textTheme.bodySmall.copyWith(fontSize: 13, height: 1.2) : theme.textTheme.bodyDefault;
+    final baseStyle = dense ? theme.textTheme.bodySmall.copyWith(fontSize: 13, height: 1.2) : theme.textTheme.bodyDefault;
+    final textStyle = baseStyle.merge(widget.style);
     final iconBox = dense ? const BoxConstraints(minWidth: 24, minHeight: 28) : const BoxConstraints(minWidth: 44, minHeight: 40);
     final iconPadding = EdgeInsets.symmetric(horizontal: dense ? 6 : 12);
     final (Color? stateColor, Color? stateIconColor, IconData? stateIcon) = switch (state) {
@@ -154,7 +169,10 @@ class _InputState extends State<Input> {
       keyboardType: widget.keyboardType ?? (widget.maxLines == 1 ? null : TextInputType.multiline),
       textInputAction: widget.textInputAction,
       onChanged: widget.onChanged,
-      onSubmitted: (_) => widget.onSubmitted?.call(),
+      onSubmitted: (text) {
+        widget.onSubmit?.call(text);
+        widget.onSubmitted?.call();
+      },
       autofocus: widget.autofocus,
       autocorrect: widget.autocorrect,
       autofillHints: widget.autofillHints,
@@ -164,7 +182,7 @@ class _InputState extends State<Input> {
       onTap: widget.onTap,
       minLines: widget.minLines,
       maxLines: widget.maxLines,
-      style: textStyle.copyWith(color: disabled ? colors.textPlaceholder : colors.inputText),
+      style: textStyle.copyWith(color: disabled ? colors.textPlaceholder : (widget.style?.color ?? colors.inputText)),
       placeholder: widget.placeholder,
       placeholderStyle: textStyle.copyWith(color: colors.textTertiary),
       cursorColor: colors.inputFocus,

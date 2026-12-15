@@ -287,21 +287,23 @@ class _PrimeBannerState extends State<PrimeBanner> {
                             GestureDetector(
                               behavior: HitTestBehavior.opaque,
                               onTap: () => setState(() => _detailsOpen = !_detailsOpen),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  AnimatedRotation(
-                                    turns: _detailsOpen ? 0.25 : 0,
-                                    duration: const Duration(milliseconds: 150),
-                                    child: Icon(
-                                      PrimeIcons.chevronRight,
-                                      size: 16,
-                                      color: theme.colorScheme.statusTextSecondary.withValues(alpha: 0.7),
+                              child: SelectionContainer.disabled(
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    AnimatedRotation(
+                                      turns: _detailsOpen ? 0.25 : 0,
+                                      duration: const Duration(milliseconds: 150),
+                                      child: Icon(
+                                        PrimeIcons.chevronRight,
+                                        size: 16,
+                                        color: theme.colorScheme.statusTextSecondary.withValues(alpha: 0.7),
+                                      ),
                                     ),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text('Details', style: bodyStyle.copyWith(fontSize: 12)),
-                                ],
+                                    const SizedBox(width: 4),
+                                    Text('Details', style: bodyStyle.copyWith(fontSize: 12)),
+                                  ],
+                                ),
                               ),
                             ),
                             if (_detailsOpen) ...[

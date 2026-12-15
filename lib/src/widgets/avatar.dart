@@ -82,7 +82,7 @@ class _AvatarState extends State<Avatar> {
             onTapUp: (_) => setState(() => _isPressed = false),
             onTapCancel: () => setState(() => _isPressed = false),
             onTap: widget.onPressed,
-            child: avatar,
+            child: SelectionContainer.disabled(child: avatar),
           ),
         );
       },

@@ -91,7 +91,9 @@ class _PopoverState extends State<Popover> {
         expanded: _isOpen,
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
-          child: TapListener(onTap: () => _setOpen(!_isOpen), child: widget.trigger),
+          child: SelectionContainer.disabled(
+            child: TapListener(onTap: () => _setOpen(!_isOpen), child: widget.trigger),
+          ),
         ),
       ),
     );

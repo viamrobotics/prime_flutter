@@ -2,12 +2,14 @@ import 'package:flutter/widgets.dart';
 
 import '../theme/prime_colors.dart';
 import '../theme/prime_theme.dart';
+import 'internal/scrollbar_scope.dart';
 
 /// How scrollables look and feel in a Prime app. `PrimeApp` installs it.
 ///
 /// Each platform keeps its native physics. On top of that:
 ///
-///  * Desktop gets a flat Prime scrollbar.
+///  * Desktop gets a flat Prime scrollbar on vertical scroll views, except
+///    one already wrapped in a Prime `Scrollbar`.
 ///  * Android stretches on overscroll, as Android 12 and later do, instead of
 ///    showing the older glow.
 ///
@@ -28,6 +30,7 @@ class PrimeScrollBehavior extends ScrollBehavior {
   Widget buildScrollbar(BuildContext context, Widget child, ScrollableDetails details) {
     // Only the vertical axis gets one by default, as on the web and in native toolkits.
     if (axisDirectionToAxis(details.direction) == Axis.horizontal) return child;
+    if (ExplicitScrollbarScope.covers(context)) return child;
     switch (getPlatform(context)) {
       case TargetPlatform.linux:
       case TargetPlatform.macOS:

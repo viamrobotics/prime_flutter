@@ -241,6 +241,13 @@ class HomeScreen extends StatelessWidget {
               icon: PrimeIcons.viewDashboardOutline,
               screen: const WorkbenchScreen(),
             ),
+            _buildListItem(
+              context: context,
+              title: 'Web and Desktop',
+              description: 'Compact sizes, extra states and keyboard support',
+              icon: PrimeIcons.laptop,
+              screen: const WebDesktopScreen(),
+            ),
             // Add more showcase cards here as you develop widgets
           ],
         ),

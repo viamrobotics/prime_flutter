@@ -45,6 +45,39 @@ class PrimeTypography {
     height: 1.5,
   );
 
+  /// 13px body text for dense desktop and web layouts, between [bodySmall]
+  /// and [bodyXSmall].
+  static const TextStyle bodyCompact = TextStyle(
+    fontFamily: fontFamily,
+    package: fontPackage,
+    fontSize: 13,
+    fontWeight: FontWeight.w400,
+    color: PrimeColors.gray9,
+    height: 1.4,
+  );
+
+  /// 12px body text: captions, table cells and toolbar labels. Prime for the
+  /// web's `text-xs`.
+  static const TextStyle bodyXSmall = TextStyle(
+    fontFamily: fontFamily,
+    package: fontPackage,
+    fontSize: 12,
+    fontWeight: FontWeight.w400,
+    color: PrimeColors.gray9,
+    height: 1.4,
+  );
+
+  /// Regular-weight monospace body text, for values, JSON and identifiers.
+  /// [label] is the bold, tracked monospace style for captions.
+  static const TextStyle mono = TextStyle(
+    fontSize: 13,
+    fontFamily: 'RobotoMono',
+    package: 'prime_flutter',
+    fontWeight: FontWeight.w400,
+    color: PrimeColors.gray9,
+    height: 1.4,
+  );
+
   static const TextStyle label = TextStyle(
     fontSize: 12,
     fontFamily: 'RobotoMono',

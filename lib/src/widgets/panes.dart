@@ -768,7 +768,11 @@ class PaneMoveTrigger extends StatelessWidget {
       label: label,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
-        child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: () => scope.state.toggleMove(paneId), child: child),
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: () => scope.state.toggleMove(paneId),
+          child: SelectionContainer.disabled(child: child),
+        ),
       ),
     );
   }
@@ -1495,21 +1499,23 @@ class _PaneTabState extends State<_PaneTab> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onTap,
-          child: Container(
-            height: 36,
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            alignment: Alignment.center,
-            decoration: BoxDecoration(
-              color: widget.isActive ? c.surfaceBase : (_hovered ? c.surfaceHover : null),
-              border: Border(bottom: BorderSide(color: widget.isActive ? c.actionPrimaryBg : const Color(0x00000000), width: 2)),
-            ),
-            child: DefaultTextStyle(
-              style: theme.textTheme.bodySmall.copyWith(
-                height: 1.2,
-                color: widget.isActive ? c.textPrimary : c.textTertiary,
-                fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w400,
+          child: SelectionContainer.disabled(
+            child: Container(
+              height: 36,
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: widget.isActive ? c.surfaceBase : (_hovered ? c.surfaceHover : null),
+                border: Border(bottom: BorderSide(color: widget.isActive ? c.actionPrimaryBg : const Color(0x00000000), width: 2)),
               ),
-              child: widget.child,
+              child: DefaultTextStyle(
+                style: theme.textTheme.bodySmall.copyWith(
+                  height: 1.2,
+                  color: widget.isActive ? c.textPrimary : c.textTertiary,
+                  fontWeight: widget.isActive ? FontWeight.w600 : FontWeight.w400,
+                ),
+                child: widget.child,
+              ),
             ),
           ),
         ),

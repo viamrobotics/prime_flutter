@@ -373,7 +373,12 @@ class RawInputState extends State<RawInput> implements TextSelectionGestureDetec
 
     final String? placeholder = widget.placeholder;
     if (placeholder != null) {
-      final TextStyle placeholderStyle = style.copyWith(color: theme.colorScheme.textTertiary).merge(widget.placeholderStyle);
+      // Not inherited, like the EditableText's own style: an ambient DefaultTextStyle
+      // (a Dialog body sets a line height) would make the placeholder taller than the field and clip it.
+      final TextStyle placeholderStyle = style
+          .copyWith(color: theme.colorScheme.textTertiary)
+          .merge(widget.placeholderStyle)
+          .copyWith(inherit: false);
       child = Stack(
         fit: widget.expands ? StackFit.expand : StackFit.passthrough,
         children: [

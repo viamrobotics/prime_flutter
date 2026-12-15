@@ -108,6 +108,17 @@ class PrimeColorScheme {
   /// Warning icons, dots and accents
   final Color statusWarningBright;
 
+  /// Warning text on a page surface, darker than [statusWarningDark] so it
+  /// stays readable at small sizes
+  final Color statusWarningText;
+
+  /// A vivid green for live or connected dots and accents
+  final Color statusSuccessBright;
+
+  /// A stronger border than [borderSubtle]: hovered outlines, dividers
+  /// between dense rows, and table rules
+  final Color borderMedium;
+
   /// Pending surface
   final Color statusPendingLight;
 
@@ -183,6 +194,9 @@ class PrimeColorScheme {
     this.statusSuccessMedium = PrimeColors.successMedium,
     this.statusWarningMedium = PrimeColors.warningMedium,
     this.statusWarningBright = PrimeColors.warningBright,
+    this.statusWarningText = PrimeColors.warningText,
+    this.statusSuccessBright = PrimeColors.successBright,
+    this.borderMedium = PrimeColors.gray4,
     this.statusPendingLight = PrimeColors.pendingLight,
     this.statusPendingMedium = PrimeColors.pendingMedium,
     this.statusPendingDark = PrimeColors.pendingDark,
@@ -241,6 +255,9 @@ class PrimeColorScheme {
       statusSuccessMedium: PrimeColors.successMedium,
       statusWarningMedium: PrimeColors.warningMedium,
       statusWarningBright: PrimeColors.warningBright,
+      statusWarningText: PrimeColors.warningText,
+      statusSuccessBright: PrimeColors.successBright,
+      borderMedium: PrimeColors.gray4,
       statusPendingLight: PrimeColors.pendingLight,
       statusPendingMedium: PrimeColors.pendingMedium,
       statusPendingDark: PrimeColors.pendingDark,
@@ -307,6 +324,9 @@ class PrimeColorScheme {
       statusSuccessMedium: PrimeColors.successMedium,
       statusWarningMedium: PrimeColors.warningMedium,
       statusWarningBright: PrimeColors.warningBright,
+      statusWarningText: PrimeColors.warningBright,
+      statusSuccessBright: PrimeColors.successBright,
+      borderMedium: PrimeColors.gray7,
       statusPendingLight: PrimeColors.pendingLight,
       statusPendingMedium: PrimeColors.pendingMedium,
       statusPendingDark: PrimeColors.pendingDark,
@@ -363,6 +383,9 @@ class PrimeColorScheme {
     Color? statusSuccessMedium,
     Color? statusWarningMedium,
     Color? statusWarningBright,
+    Color? statusWarningText,
+    Color? statusSuccessBright,
+    Color? borderMedium,
     Color? statusPendingLight,
     Color? statusPendingMedium,
     Color? statusPendingDark,
@@ -410,6 +433,9 @@ class PrimeColorScheme {
       statusSuccessMedium: statusSuccessMedium ?? this.statusSuccessMedium,
       statusWarningMedium: statusWarningMedium ?? this.statusWarningMedium,
       statusWarningBright: statusWarningBright ?? this.statusWarningBright,
+      statusWarningText: statusWarningText ?? this.statusWarningText,
+      statusSuccessBright: statusSuccessBright ?? this.statusSuccessBright,
+      borderMedium: borderMedium ?? this.borderMedium,
       statusPendingLight: statusPendingLight ?? this.statusPendingLight,
       statusPendingMedium: statusPendingMedium ?? this.statusPendingMedium,
       statusPendingDark: statusPendingDark ?? this.statusPendingDark,

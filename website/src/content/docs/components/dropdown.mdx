@@ -90,3 +90,20 @@ Dropdown<String>(
 ```
 
 </Preview>
+
+## Disabled items, dense and validation
+
+```dart
+Field(
+  state: frame == null ? InputState.error : InputState.none,
+  child: Dropdown<String>(
+    value: motion,
+    dense: true,
+    items: const ['Joint', 'Linear', 'Arc'],
+    disabledItems: const {'Arc'},
+    onChanged: (v) => setState(() => motion = v),
+  ),
+)
+```
+
+The trigger takes keyboard focus. Enter, Space or the down arrow opens the list; the arrows pick an item and Escape closes it.

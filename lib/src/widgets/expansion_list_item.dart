@@ -121,41 +121,43 @@ class _ExpansionListItemState extends State<ExpansionListItem> {
                         behavior: HitTestBehavior.opaque,
                         child: MouseRegion(
                           cursor: SystemMouseCursors.click,
-                          child: Container(
-                            decoration: BoxDecoration(
-                              color: backgroundColor,
-                              borderRadius: borderRadiusTween.evaluate(animation),
-                              border: Border(bottom: BorderSide(color: borderSideColor)),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            child: Row(
-                              children: [
-                                RotationTransition(
-                                  turns: Tween<double>(begin: 0.0, end: 0.25).animate(animation),
-                                  child: Icon(PrimeIcons.chevronRight, color: theme.colorScheme.iconSecondary, size: 20),
-                                ),
-                                const SizedBox(width: 12),
-                                if (widget.leading != null) ...[
-                                  IconTheme(
-                                    data: IconThemeData(
-                                      color: widget._isCard ? theme.colorScheme.iconSecondary : theme.colorScheme.iconPrimary,
-                                      size: 20,
-                                    ),
-                                    child: widget.leading!,
+                          child: SelectionContainer.disabled(
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: backgroundColor,
+                                borderRadius: borderRadiusTween.evaluate(animation),
+                                border: Border(bottom: BorderSide(color: borderSideColor)),
+                              ),
+                              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                              child: Row(
+                                children: [
+                                  RotationTransition(
+                                    turns: Tween<double>(begin: 0.0, end: 0.25).animate(animation),
+                                    child: Icon(PrimeIcons.chevronRight, color: theme.colorScheme.iconSecondary, size: 20),
                                   ),
                                   const SizedBox(width: 12),
-                                ],
-                                Expanded(
-                                  child: DefaultTextStyle(
-                                    style: theme.textTheme.bodyDefault.copyWith(
-                                      fontWeight: FontWeight.w500,
-                                      color: theme.colorScheme.textPrimary,
+                                  if (widget.leading != null) ...[
+                                    IconTheme(
+                                      data: IconThemeData(
+                                        color: widget._isCard ? theme.colorScheme.iconSecondary : theme.colorScheme.iconPrimary,
+                                        size: 20,
+                                      ),
+                                      child: widget.leading!,
                                     ),
-                                    child: widget.title ?? const SizedBox.shrink(),
+                                    const SizedBox(width: 12),
+                                  ],
+                                  Expanded(
+                                    child: DefaultTextStyle(
+                                      style: theme.textTheme.bodyDefault.copyWith(
+                                        fontWeight: FontWeight.w500,
+                                        color: theme.colorScheme.textPrimary,
+                                      ),
+                                      child: widget.title ?? const SizedBox.shrink(),
+                                    ),
                                   ),
-                                ),
-                                if (widget.trailing != null) ...[const SizedBox(width: 12), widget.trailing!],
-                              ],
+                                  if (widget.trailing != null) ...[const SizedBox(width: 12), widget.trailing!],
+                                ],
+                              ),
                             ),
                           ),
                         ),

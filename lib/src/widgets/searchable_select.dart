@@ -546,7 +546,7 @@ class Multiselect extends StatelessWidget {
                   onTap: () => onChanged?.call(const []),
                   child: MouseRegion(
                     cursor: SystemMouseCursors.click,
-                    child: Text('Clear all', style: theme.textTheme.link.copyWith(fontSize: 12)),
+                    child: SelectionContainer.disabled(child: Text('Clear all', style: theme.textTheme.link.copyWith(fontSize: 12))),
                   ),
                 ),
             ],

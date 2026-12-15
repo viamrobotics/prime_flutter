@@ -36,7 +36,7 @@ TS package versions at the time of the check: `prime-ui` 0.6.0, `prime-controls`
 | `ContextMenu` (+ parts) | `ContextMenuRegion` with the `Menu` item classes in `items` | `menu.dart` | The Flutter class named `ContextMenu` in `context_menu.dart` is the v1 popup list, not this |
 | `DatePicker` (+ `Field`, `Trigger`, `Content`, `Calendar`) | `DatePicker` | `relative_time_picker.dart` | |
 | `DateRangePicker`, `DateRange` | `DateRangePicker`, `DateRange` | `relative_time_picker.dart` | |
-| `Dialog` (+ `Trigger`, `Content`, `Title`, `Description`, `Close`) | `Dialog.show(...)` with `DialogAction`s | `dialog.dart` | Imperative, no trigger part. `Modal` in `modal.dart` is the declarative v1 form |
+| `Dialog` (+ `Trigger`, `Content`, `Title`, `Description`, `Close`) | `Dialog.show(...)` with `DialogAction`s | `dialog.dart` | Imperative, no trigger part. `Modal` in `modal.dart` is the declarative v1 form. `compact: true` is the web size; a `DialogActions` in the content gives buttons that follow form state |
 | `Field`, `fieldState`, `FieldState` | `Field`; state is `InputState` | `field.dart`, `input.dart` | Use `Field` for label, hint and validation message around any control |
 | `FileInput` | none | | Not ported |
 | `Hint` | `Hint` | `field.dart` | |
@@ -50,16 +50,16 @@ TS package versions at the time of the check: `prime-ui` 0.6.0, `prime-controls`
 | `Notify`, `provideNotify`, `useNotify`, `NotifyHandle` | `NotificationContainer` above the tree, `Notify.of(context)`, `NotificationHandle` | `notification.dart` | |
 | `NumberInput` | `NumericInput` | `numeric_input.dart` | `NumericInputType` is `number` or `integer` |
 | `Popover` (+ `Trigger`, `Content`, `Close`) | `Popover` | `popover.dart` | |
-| `Progress` | `Progress`, `ProgressVariant` | `progress.dart` | |
+| `Progress` | `Progress`, `ProgressVariant` | `progress.dart` | `ProgressBar` in the same file is a horizontal bar |
 | `RadioGroup` | `Radio` with `RadioOption`s | `radio.dart` | |
-| `Select` (+ parts), `SelectOption` | `Dropdown` | `dropdown.dart` | `SearchableSelect` in `searchable_select.dart` adds type-to-filter |
+| `Select` (+ parts), `SelectOption` | `Dropdown` | `dropdown.dart` | `SearchableSelect` in `searchable_select.dart` adds type-to-filter. A disabled option is an entry in `disabledItems` |
 | `StatusDot` | `StatusDot`, `StatusDotState`, `StatusDotVariant` | `field.dart` | |
 | `Switch` | `Switch` | `switch_toggle.dart` | |
-| `Tabs` (+ `List`, `Trigger`, `Content`) | `TabBar` | `tab_bar.dart` | Tab strip only. The caller swaps the content |
+| `Tabs` (+ `List`, `Trigger`, `Content`) | `TabBar` | `tab_bar.dart` | Tab strip only. The caller swaps the content. `labelStyle: textTheme.bodySmall` gives the sentence-case web look; `height` and `fadeColor` fit it to a white header |
 | `Takeover` (+ `Trigger`, `Content`, `Header`, `Title`, `Close`) | `Takeover`, `TakeoverHeader`, `TakeoverTitle`, `TakeoverClose` | `takeover.dart` | |
 | `Textarea` | `Textarea` | `field.dart` | |
-| `Toast`, `provideToast`, `useToast` | `Toast.show(context, ...)`, `ToastVariant` | `toast.dart` | No provider needed |
-| `ToggleButtons` | `SegmentedButton` | `segmented_button.dart` | |
+| `Toast`, `provideToast`, `useToast` | `Toast.show(context, ...)`, `ToastVariant` | `toast.dart` | No provider needed. One current toast per `Overlay` (per Flutter view). `compact: true` is the web size |
+| `ToggleButtons` | `SegmentedButton` | `segmented_button.dart` | Per-segment `disabledSegments`. `compact: true` is the 30px web size |
 | `Tooltip` (+ `Trigger`, `Content`) | `Tooltip`, `TooltipVisibility` | `tooltip.dart` | The trigger is the child |
 
 ## prime-controls
@@ -134,7 +134,7 @@ Only the v1 components that have no v2 row above.
 | --- | --- | --- |
 | `AGGridTable` | `AGGridTable`, `ColDef` (real AG Grid on web), `DataGrid` (pure Flutter, every platform) | `data_grid.dart`, `ag_grid/` |
 | `Badge` | `Badge`, `BadgeVariant` | `badge.dart` |
-| `Button`, `IconButton` | `Button`, `IconButton` | `button.dart`, `icon_button.dart` |
+| `Button`, `IconButton` | `Button`, `IconButton`. The web button's fixed 30px height is `ButtonSize.compact` and `IconButtonSize.compact`. `onPressStart` / `onPressEnd` give a hold-to-run button | `button.dart`, `icon_button.dart` |
 | `Expandable` | `Expandable` | `expandable.dart` |
 | `floating` helpers | `Floating`, `FloatingPlacement` | `floating.dart` |
 | `InlineCode` | `InlineCode` | `code_snippet.dart` |
@@ -153,7 +153,7 @@ Only the v1 components that have no v2 row above.
 
 ## Flutter only
 
-These have no TS counterpart because they serve mobile apps: `PrimeApp`, `Scaffold`, `AppBar`, `NavigationBar`, `BottomSheet`, `PrimePageRoute` and its transitions, `ListItem`, `ListItemGroup`, `ExpansionListItem`, `Avatar`, `Divider`, `FilterPill`, `FilterGroup`, `Slider`, `SelectionArea`, `PrimeScrollBehavior`.
+These have no TS counterpart because they serve mobile apps: `PrimeApp`, `Scaffold`, `AppBar`, `NavigationBar`, `BottomSheet`, `PrimePageRoute` and its transitions, `ListItem`, `ListItemGroup`, `ExpansionListItem`, `Avatar`, `Divider`, `FilterPill`, `FilterGroup`, `Slider`, `SelectionArea`, `PrimeScrollBehavior`, `Scrollbar` (the web uses the browser's scrollbar; Prime's select menu styles it 6px with a dark thumb), `PrimeWeb`.
 
 `Markdown` (`markdown.dart`) has no TS counterpart either. It renders chat and assistant text, with fenced code as a `CodeSnippet`.
 

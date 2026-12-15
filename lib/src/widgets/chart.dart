@@ -936,38 +936,40 @@ class _LegendItemState extends State<_LegendItem> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           onTap: widget.onToggle,
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 24, minWidth: 24),
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-            foregroundDecoration: BoxDecoration(
-              border: Border.all(color: _focusRing ? colors.inputFocus : const Color(0x00000000), width: 2),
-              borderRadius: BorderRadius.circular(2),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    color: hidden ? null : series.color,
-                    border: Border.all(color: series.color, width: 2),
-                    borderRadius: BorderRadius.circular(2),
+          child: SelectionContainer.disabled(
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 24, minWidth: 24),
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              foregroundDecoration: BoxDecoration(
+                border: Border.all(color: _focusRing ? colors.inputFocus : const Color(0x00000000), width: 2),
+                borderRadius: BorderRadius.circular(2),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      color: hidden ? null : series.color,
+                      border: Border.all(color: series.color, width: 2),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  series.data.label,
-                  style: theme.textTheme.bodySmall.copyWith(
-                    fontSize: 12,
-                    height: 1.33,
-                    color: textColor,
-                    decoration: hidden ? TextDecoration.lineThrough : TextDecoration.none,
-                    decorationColor: textColor,
+                  const SizedBox(width: 6),
+                  Text(
+                    series.data.label,
+                    style: theme.textTheme.bodySmall.copyWith(
+                      fontSize: 12,
+                      height: 1.33,
+                      color: textColor,
+                      decoration: hidden ? TextDecoration.lineThrough : TextDecoration.none,
+                      decorationColor: textColor,
+                    ),
                   ),
-                ),
-                if (series.source.loading) ...[const SizedBox(width: 6), Progress(size: 12, color: textColor)],
-              ],
+                  if (series.source.loading) ...[const SizedBox(width: 6), Progress(size: 12, color: textColor)],
+                ],
+              ),
             ),
           ),
         ),

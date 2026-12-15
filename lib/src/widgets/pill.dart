@@ -105,6 +105,7 @@ class Pill extends StatelessWidget {
       if (iconTooltip != null) leading = Tooltip(message: iconTooltip, child: leading);
     }
 
+    final label = Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle);
     return MouseRegion(
       cursor: disabled ? SystemMouseCursors.forbidden : MouseCursor.defer,
       child: Container(
@@ -124,7 +125,7 @@ class Pill extends StatelessWidget {
                 onTap: disabled ? null : onTap,
                 child: MouseRegion(
                   cursor: onTap != null && !disabled ? SystemMouseCursors.click : MouseCursor.defer,
-                  child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: textStyle),
+                  child: onTap == null ? label : SelectionContainer.disabled(child: label),
                 ),
               ),
             ),
@@ -147,9 +148,10 @@ class Pill extends StatelessWidget {
   }
 }
 
-enum StatusPillVariant { success, warning, danger, inactive }
+enum StatusPillVariant { success, warning, danger, inactive, info }
 
-/// A small uppercase status indicator with a colored dot.
+/// A small status indicator with a colored dot. The label is uppercase
+/// unless [uppercase] is false.
 ///
 /// ```dart
 /// StatusPill(label: 'Live', variant: StatusPillVariant.success)
@@ -164,7 +166,11 @@ class StatusPill extends StatelessWidget {
   /// Replaces the dot with a spinner, for in-flight states.
   final bool loading;
 
-  const StatusPill({super.key, required this.label, required this.variant, this.tooltip, this.loading = false});
+  /// Whether the label is shown in capitals. Turn off for labels that carry
+  /// case, such as a file or machine name.
+  final bool uppercase;
+
+  const StatusPill({super.key, required this.label, required this.variant, this.tooltip, this.loading = false, this.uppercase = true});
 
   @override
   Widget build(BuildContext context) {
@@ -181,6 +187,8 @@ class StatusPill extends StatelessWidget {
         (background, border, foreground, dot) = (c.statusDangerLight, c.statusDangerMedium, c.statusDangerDark, c.statusDangerDark);
       case StatusPillVariant.inactive:
         (background, border, foreground, dot) = (c.surfaceOffset, c.borderSubtle, c.textSecondary, c.iconSecondary);
+      case StatusPillVariant.info:
+        (background, border, foreground, dot) = (c.statusInfoLight, c.statusInfoMedium, c.statusInfoDark, c.statusInfoDark);
     }
 
     final pill = Container(
@@ -204,7 +212,7 @@ class StatusPill extends StatelessWidget {
             ),
           const SizedBox(width: 6),
           Text(
-            label.toUpperCase(),
+            uppercase ? label.toUpperCase() : label,
             style: theme.textTheme.label.copyWith(
               fontSize: 11,
               fontWeight: FontWeight.w400,

@@ -42,7 +42,9 @@ class NavigationBar extends StatelessWidget implements PreferredSizeWidget {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => onDestinationSelected(index),
-                  child: _NavBarItemRenderer(item: item, isSelected: isSelected),
+                  child: SelectionContainer.disabled(
+                    child: _NavBarItemRenderer(item: item, isSelected: isSelected),
+                  ),
                 ),
               );
             }),

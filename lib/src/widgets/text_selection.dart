@@ -344,6 +344,13 @@ class _TextMagnifier extends StatelessWidget {
 /// ```dart
 /// SelectionArea(child: Text(log))
 /// ```
+///
+/// The labels of Prime's controls (buttons, tabs, segments and so on) are left
+/// out of the selection. On the web with semantics enabled, the browser also
+/// has its own copy of the page's text, and a drag across the page can
+/// select control labels there. Call
+/// `PrimeWeb.disableNativeSelectionOfControlLabels()` once at startup to keep
+/// them out of that selection too.
 class SelectionArea extends StatefulWidget {
   const SelectionArea({
     super.key,
