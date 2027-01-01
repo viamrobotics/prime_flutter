@@ -34,6 +34,12 @@ const _files = [
   _File('config.json', 'config.json'),
 ];
 
+const _destinations = [
+  NavigationBarItemData(icon: PrimeIcons.domain, label: Text('Locations')),
+  NavigationBarItemData(icon: PrimeIcons.robotOutline, label: Text('Machines')),
+  NavigationBarItemData(icon: PrimeIcons.chartLine, label: Text('Data')),
+];
+
 List<ChartPoint> _readings(double base, double swing, double phase, {Set<int> gaps = const {}}) => [
   for (var i = 0; i < 60; i++)
     ChartPoint(DateTime(2026, 11, 19, 18, i), gaps.contains(i) ? null : base + swing * math.sin(i / 6 + phase) + (i % 5) * swing / 20),
@@ -611,6 +617,62 @@ final Map<String, WidgetBuilder> demos = {
       ),
     ),
   ),
+  'navigation-rail': (context) => _Demo<int>(
+    0,
+    (context, selected, set) => SizedBox(
+      height: 320,
+      child: Row(
+        children: [
+          NavigationRail(
+            selectedIndex: selected,
+            onDestinationSelected: set,
+            items: _destinations,
+            leading: const Icon(PrimeIcons.viamFlutter),
+            trailing: const Avatar(child: Text('VP')),
+          ),
+          Expanded(child: Center(child: Text('Content for tab $selected'))),
+        ],
+      ),
+    ),
+  ),
+  'adaptive-scaffold': (context) => _Demo<int>(
+    0,
+    (context, selected, set) => SizedBox(
+      height: 320,
+      child: AdaptiveScaffold(
+        items: _destinations,
+        selectedIndex: selected,
+        onDestinationSelected: set,
+        body: Center(child: Text('Content for tab $selected')),
+      ),
+    ),
+  ),
+  'list-detail-scaffold': (context) => _Demo<String?>(
+    null,
+    (context, selected, set) => SizedBox(
+      height: 320,
+      child: ListDetailScaffold(
+        listWidth: 220,
+        list: ListView(
+          children: [
+            for (final name in const ['arm-1', 'camera-1', 'gripper-1']) ListItem(title: Text(name), onPressed: () => set(name)),
+          ],
+        ),
+        detail: selected == null
+            ? null
+            : Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                spacing: 12,
+                children: [
+                  Text('Detail of $selected'),
+                  Button(label: const Text('Close'), variant: ButtonVariant.secondary, onPressed: () => set(null)),
+                ],
+              ),
+        emptyDetail: const Center(child: Text('Select a resource')),
+      ),
+    ),
+  ),
+  'max-width-box': (context) => const MaxWidthBox(maxWidth: 280, child: Input(placeholder: 'At most 280 wide')),
   'chart': (context) => Chart(
     semanticLabel: 'Cell temperature',
     series: [

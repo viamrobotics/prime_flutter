@@ -1,0 +1,35 @@
+---
+title: Navigation Rail
+description: Vertical navigation for tablets and other wide windows.
+---
+
+import Preview from '../../../components/Preview.astro';
+
+`NavigationRail` is the vertical counterpart of `NavigationBar`. It takes the same `items`, `selectedIndex` and `onDestinationSelected`, so one list of destinations serves both. To switch between them by window width, use [`AdaptiveScaffold`](/components/adaptive-layout/).
+
+## Basic Usage
+
+`leading` and `trailing` are optional. The rail is 72 wide, or 88 in an expanded window, unless `width` is set.
+
+<Preview src="demo?name=navigation-rail" height="380px">
+
+```dart
+Row(
+  children: [
+    NavigationRail(
+      selectedIndex: selectedIndex,
+      onDestinationSelected: (index) => setState(() => selectedIndex = index),
+      items: const [
+        NavigationBarItemData(icon: PrimeIcons.domain, label: Text('Locations')),
+        NavigationBarItemData(icon: PrimeIcons.robotOutline, label: Text('Machines')),
+        NavigationBarItemData(icon: PrimeIcons.chartLine, label: Text('Data')),
+      ],
+      leading: const Icon(PrimeIcons.viamFlutter),
+      trailing: const Avatar(child: Text('VP')),
+    ),
+    Expanded(child: Center(child: Text('Content for tab $selectedIndex'))),
+  ],
+)
+```
+
+</Preview>

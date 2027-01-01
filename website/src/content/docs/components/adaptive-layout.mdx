@@ -1,0 +1,76 @@
+---
+title: Adaptive Layout
+description: Layouts that follow the width of the window, for phones and tablets.
+---
+
+import Preview from '../../../components/Preview.astro';
+
+These widgets choose a layout from the width of the window. The device and its orientation do not matter, so an app on a tablet in split screen gets the layout that fits.
+
+## Window size classes
+
+| Class | Width | Navigation | Panes |
+| --- | --- | --- | --- |
+| `compact` | under 600 | Bottom bar | One |
+| `medium` | 600 to 839 | Rail, 72 wide | One |
+| `expanded` | 840 and up | Rail, 88 wide | List and detail |
+
+```dart
+final columns = switch (WindowSizeClass.of(context)) {
+  WindowSizeClass.compact => 1,
+  WindowSizeClass.medium => 2,
+  WindowSizeClass.expanded => 3,
+};
+```
+
+## Adaptive scaffold
+
+`AdaptiveScaffold` shows its destinations in a `NavigationBar` in a compact window and in a [`NavigationRail`](/components/navigation-rail/) in a wider one. The body keeps its state when the window changes size class. Widen this page to see the rail.
+
+<Preview src="demo?name=adaptive-scaffold" height="380px">
+
+```dart
+AdaptiveScaffold(
+  items: destinations,
+  selectedIndex: selectedIndex,
+  onDestinationSelected: (index) => setState(() => selectedIndex = index),
+  body: Center(child: Text('Content for tab $selectedIndex')),
+)
+```
+
+</Preview>
+
+`appBar` and `floatingActionButton` work as they do in `Scaffold`. `railLeading` and `railTrailing` fill the top and bottom of the rail.
+
+## List and detail
+
+`ListDetailScaffold` shows a list beside the detail of its selected item in an expanded window, and one at a time in a narrower one. You own the selection: pass the `detail` of the selected item, or null for none, and clear it to go back to the list.
+
+<Preview src="demo?name=list-detail-scaffold" height="380px">
+
+```dart
+ListDetailScaffold(
+  list: ResourceList(onSelected: (name) => setState(() => selected = name)),
+  detail: selected == null ? null : ResourceDetail(selected!, onClose: () => setState(() => selected = null)),
+  emptyDetail: const Center(child: Text('Select a resource')),
+)
+```
+
+</Preview>
+
+The list keeps its state, such as its scroll position, while the detail covers it.
+
+## Maximum width
+
+`MaxWidthBox` keeps a form or a block of text from stretching across a wide window. `maxWidth` defaults to 560.
+
+<Preview src="demo?name=max-width-box" height="140px">
+
+```dart
+MaxWidthBox(
+  maxWidth: 280,
+  child: Input(placeholder: 'At most 280 wide'),
+)
+```
+
+</Preview>

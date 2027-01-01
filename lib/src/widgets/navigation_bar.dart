@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import '../theme/prime_theme.dart';
+import 'internal/navigation_item_content.dart';
 
 /// A navigation bar widget. Used to navigate between different destinations.
 class NavigationBar extends StatelessWidget implements PreferredSizeWidget {
@@ -77,11 +78,6 @@ class _NavBarItemRendererState extends State<_NavBarItemRenderer> {
   @override
   Widget build(BuildContext context) {
     final colors = PrimeTheme.of(context).colorScheme;
-    final typography = PrimeTheme.of(context).textTheme;
-
-    final iconColor = widget.isSelected ? colors.iconPrimary : colors.iconSecondary;
-    final textColor = widget.isSelected ? colors.textPrimary : colors.textSecondary;
-    final iconData = (widget.isSelected && widget.item.selectedIcon != null) ? widget.item.selectedIcon! : widget.item.icon;
 
     return MouseRegion(
       onEnter: (_) => setState(() => _isHovered = true),
@@ -89,21 +85,7 @@ class _NavBarItemRendererState extends State<_NavBarItemRenderer> {
       cursor: SystemMouseCursors.click,
       child: Container(
         color: _isHovered ? colors.surfaceHighlight : null,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(iconData, color: iconColor, size: 24),
-            const SizedBox(height: 2),
-            DefaultTextStyle(
-              style: typography.bodySmall.copyWith(
-                fontSize: 12,
-                color: textColor,
-                fontWeight: widget.isSelected ? FontWeight.w600 : FontWeight.w500,
-              ),
-              child: widget.item.label ?? const SizedBox.shrink(),
-            ),
-          ],
-        ),
+        child: NavigationItemContent(item: widget.item, isSelected: widget.isSelected),
       ),
     );
   }
