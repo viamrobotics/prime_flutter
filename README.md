@@ -19,6 +19,7 @@ Prime Flutter provides a set of polished, reusable widgets that adhere to a cons
 -   **Input**: Styled text fields with built-in focus states and icon support.
 -   **ListItem**: Versatile list items with support for leading/trailing widgets and expansion.
 -   **NavigationBar**: A custom bottom navigation bar.
+-   **AdaptiveScaffold**, **NavigationRail**, **ListDetailScaffold**, **MaxWidthBox**, **WindowSizeClass**: Layouts for tablets and other wide windows.
 -   **AppBar**: A clean, customizable app bar.
 -   **PrimeSheet**: A modal bottom sheet with a modern look and feel.
 -   **FilterPill**: Selectable chips for filtering content.

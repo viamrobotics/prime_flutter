@@ -1,3 +1,12 @@
+## 0.3.8
+Adds layouts for tablets and other wide windows.
+
+* Added `WindowSizeClass`: `compact` under 600 logical pixels wide, `medium` from 600 and `expanded` from 840. `WindowSizeClass.of(context)` reads the width of the window, never the device or its orientation, so an app in split screen gets the layout that fits. The breakpoints are `WindowSizeClass.mediumMinWidth` and `WindowSizeClass.expandedMinWidth`.
+* Added `NavigationRail`, the vertical counterpart of `NavigationBar`. It takes the same `items`, `selectedIndex` and `onDestinationSelected`, plus optional `leading` and `trailing` widgets. It is 72 wide, or 88 in an expanded window, unless `width` is set.
+* Added `AdaptiveScaffold`, which shows a `NavigationBar` in a compact window and a `NavigationRail` in a wider one. The body keeps its state when the window changes size class.
+* Added `ListDetailScaffold`, which shows a list and the detail of its selected item side by side in an expanded window, and one at a time in a narrower one. The caller owns the selection. The list keeps its state while the detail covers it.
+* Added `MaxWidthBox`, which keeps its child from growing wider than `maxWidth` (560 by default) and centers it.
+
 ## 0.3.7
 * Fixed the bottom safe area under a `NavigationBar` (the iOS home indicator area) showing the scaffold background instead of the bar's color. `NavigationBar` now pads itself by the bottom inset, so its background reaches the screen edge while its items stay in place. `Scaffold` no longer wraps a `NavigationBar` in a `SafeArea`. Other bottom bars are still wrapped as before.
 
